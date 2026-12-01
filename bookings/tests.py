@@ -618,3 +618,120 @@ class BookingPaymentTests(TestCase):
 
         self.booking.refresh_from_db()
         self.assertEqual(self.booking.payment_status, "pending")
+
+class BookingCreationTests(TestCase):
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="bookinguser",
+            password="testpassword123",
+        )
+
+        self.booking_date = (
+            timezone.localdate() + timedelta(days=7)
+        )
+
+        self.review_url = reverse("booking_review")
+
+    def prepare_booking(self):
+        self.client.force_login(self.user)
+
+        session = self.client.session
+
+        session["booking_step_one"] = {
+            "booking_type": "spa",
+            "treatment_id": None,
+            "package_id": None,
+        }
+
+        session["booking_step_two"] = {
+            "number_of_guests": 1,
+            "booking_date": self.booking_date.isoformat(),
+            "booking_time": "13:00:00",
+        }
+
+        session["booking_step_three"] = {
+            "guest_first_name": "Test",
+            "guest_last_name": "User",
+            "guest_email": "test@example.com",
+        }
+
+        session.save()
+
+    @patch("repose.views.stripe.checkout.Session.create")
+    def test_booking_created_with_pending_status(
+        self, mock_checkout
+    ):
+        self.prepare_booking()
+
+        mock_checkout.return_value = SimpleNamespace(
+            url="https://checkout.stripe.com/test-session"
+        )
+
+        response = self.client.post(self.review_url)
+
+        self.assertEqual(response.status_code, 302)
+
+        booking = Booking.objects.get(user=self.user)
+
+        self.assertEqual(booking.payment_status, "pending")
+        self.assertEqual(booking.booking_date, self.booking_date)
+        self.assertEqual(booking.booking_time, time(13, 0))
+
+        mock_checkout.assert_called_once()
+
+        checkout_data = mock_checkout.call_args.kwargs
+
+        self.assertEqual(
+            checkout_data["client_reference_id"],
+            str(booking.id),
+        )
+
+    @patch("repose.views.stripe.checkout.Session.create")
+    def test_cannot_reuse_another_users_pending_booking(
+        self, mock_checkout
+    ):
+        other_user = get_user_model().objects.create_user(
+            username="otherbookinguser",
+            password="testpassword123",
+        )
+
+        other_booking = Booking.objects.create(
+            user=other_user,
+            booking_type="spa",
+            payment_status="pending",
+            number_of_guests=1,
+            guest_first_name="Other",
+            guest_last_name="User",
+            guest_email="other@example.com",
+            booking_date=self.booking_date,
+            booking_time=time(13, 0),
+        )
+
+        self.prepare_booking()
+
+        session = self.client.session
+        session["pending_booking_id"] = other_booking.id
+        session.save()
+
+        mock_checkout.return_value = SimpleNamespace(
+            url="https://checkout.stripe.com/test-session"
+        )
+
+        response = self.client.post(self.review_url)
+
+        self.assertEqual(response.status_code, 302)
+
+        new_booking = Booking.objects.get(user=self.user)
+
+        self.assertEqual(new_booking.payment_status, "pending")
+        self.assertNotEqual(new_booking.id, other_booking.id)
+
+        mock_checkout.assert_called_once()
+
+        checkout_data = mock_checkout.call_args.kwargs
+
+        self.assertEqual(
+            checkout_data["client_reference_id"],
+            str(new_booking.id),
+        )

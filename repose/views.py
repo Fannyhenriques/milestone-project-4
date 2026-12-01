@@ -313,6 +313,7 @@ def booking_review(request):
             booking = Booking.objects.filter(
                 id=pending_booking_id,
                 payment_status="pending",
+                user=request.user if request.user.is_authenticated else None,
             ).first()
 
         if not booking:
