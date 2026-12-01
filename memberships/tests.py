@@ -1,3 +1,199 @@
-from django.test import TestCase
+from datetime import timedelta
+from decimal import Decimal
+from types import SimpleNamespace
+from unittest.mock import patch
 
-# Create your tests here.
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.utils import timezone
+from django.urls import reverse
+
+from bookings.forms import BookingForm, BookingDetailsForm
+from .models import Membership
+from services.models import Treatment
+
+
+class MembershipSecurityTests(TestCase):
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="memberuser",
+            password="testpassword123",
+        )
+
+        self.membership = Membership.objects.create(
+            user=self.user,
+            start_date=timezone.localdate() - timedelta(days=1),
+            end_date=timezone.localdate() + timedelta(days=365),
+            is_active=True,
+        )
+
+    def test_active_member_cannot_book_spa(self):
+        form = BookingForm(
+            data={
+                "booking_type": "spa",
+                "treatment": "",
+                "package": "",
+            },
+            user=self.user,
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("booking_type", form.errors)
+
+    def test_expired_member_can_book_spa(self):
+        self.membership.end_date = (
+            timezone.localdate() - timedelta(days=1)
+        )
+        self.membership.save()
+
+        form = BookingForm(
+            data={
+                "booking_type": "spa",
+                "treatment": "",
+                "package": "",
+            },
+            user=self.user,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_member_cannot_book_treatment_for_multiple_guests(self):
+        form = BookingDetailsForm(
+            data={
+                "number_of_guests": "2",
+                "booking_date": (
+                    timezone.localdate() + timedelta(days=7)
+                ).isoformat(),
+                "booking_time": "13:00",
+            },
+            booking_data={"booking_type": "treatment"},
+            user=self.user,
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("number_of_guests", form.errors)
+
+
+class MembershipDiscountTests(TestCase):
+
+    def setUp(self):
+        self.member = get_user_model().objects.create_user(
+            username="member",
+            password="testpassword123",
+        )
+
+        self.non_member = get_user_model().objects.create_user(
+            username="nonmember",
+            password="testpassword123",
+        )
+
+        self.membership = Membership.objects.create(
+            user=self.member,
+            start_date=timezone.localdate() - timedelta(days=1),
+            end_date=timezone.localdate() + timedelta(days=365),
+            is_active=True,
+        )
+
+        self.treatment = Treatment.objects.create(
+            name="Classic Massage",
+            description="Relaxing massage",
+            category="massage",
+            duration=60,
+            price=Decimal("100.00"),
+            is_active=True,
+        )
+
+    def prepare_booking(self, user):
+        self.client.force_login(user)
+
+        session = self.client.session
+
+        session["booking_step_one"] = {
+            "booking_type": "treatment",
+            "treatment_id": self.treatment.id,
+            "package_id": None,
+        }
+
+        session["booking_step_two"] = {
+            "number_of_guests": 1,
+            "booking_date": (
+                timezone.localdate() + timedelta(days=7)
+            ).isoformat(),
+            "booking_time": "13:00:00",
+        }
+
+        session["booking_step_three"] = {
+            "guest_first_name": "Test",
+            "guest_last_name": "User",
+            "guest_email": "test@example.com",
+        }
+
+        session.save()
+
+    @patch("repose.views.stripe.checkout.Session.create")
+    def test_active_member_receives_discount(self, mock_checkout):
+        self.prepare_booking(self.member)
+
+        response = self.client.get(reverse("booking_review"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["member_discount"])
+        self.assertEqual(
+            response.context["unit_price"],
+            Decimal("85.00"),
+        )
+
+        mock_checkout.return_value = SimpleNamespace(
+            url="https://checkout.stripe.com/test-session"
+        )
+
+        self.client.post(reverse("booking_review"))
+
+        mock_checkout.assert_called_once()
+
+        checkout_data = mock_checkout.call_args.kwargs
+
+        self.assertEqual(
+            checkout_data["line_items"][0]["price_data"]["unit_amount"],
+            8500,
+        )
+
+    @patch("repose.views.stripe.checkout.Session.create")
+    def test_cannot_use_another_users_membership(self, mock_checkout):
+        self.prepare_booking(self.non_member)
+
+        url = (
+            reverse("booking_review")
+            + f"?membership_id={self.membership.id}"
+        )
+
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.context["member_discount"])
+        self.assertEqual(
+            response.context["unit_price"],
+            Decimal("100.00"),
+        )
+
+        mock_checkout.return_value = SimpleNamespace(
+            url="https://checkout.stripe.com/test-session"
+        )
+
+        self.client.post(
+            url,
+            {
+                "membership_id": str(self.membership.id),
+                "user_id": str(self.member.id),
+            },
+        )
+
+        mock_checkout.assert_called_once()
+
+        checkout_data = mock_checkout.call_args.kwargs
+
+        self.assertEqual(
+            checkout_data["line_items"][0]["price_data"]["unit_amount"],
+            10000,
+        )
