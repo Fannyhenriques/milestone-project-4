@@ -582,7 +582,6 @@ class BookingPaymentTests(TestCase):
         )
 
         mock_retrieve.assert_called_once_with("cs_test_payment")
-    
 
     def test_success_page_requires_session_id(self):
         response = self.client.get(
@@ -601,7 +600,6 @@ class BookingPaymentTests(TestCase):
             "pending",
         )
 
-
     @patch("repose.views.stripe.checkout.Session.retrieve")
     def test_invalid_checkout_session(self, mock_retrieve):
         mock_retrieve.side_effect = stripe.InvalidRequestError(
@@ -618,6 +616,42 @@ class BookingPaymentTests(TestCase):
 
         self.booking.refresh_from_db()
         self.assertEqual(self.booking.payment_status, "pending")
+
+    @patch("repose.views.stripe.Webhook.construct_event")
+    def test_webhook_confirms_paid_booking(self, mock_event):
+        mock_event.return_value = {
+            "type": "checkout.session.completed",
+            "data": {
+                "object": {
+                    "payment_status": "paid",
+                    "metadata": SimpleNamespace(
+                        to_dict=lambda: {}
+                    ),
+                    "client_reference_id": str(self.booking.id),
+                    "payment_intent": "pi_test_webhook",
+                },
+            },
+        }
+
+        response = self.client.post(
+            reverse("stripe_webhook"),
+            data="{}",
+            content_type="application/json",
+            HTTP_STRIPE_SIGNATURE="test_signature",
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.booking.refresh_from_db()
+
+        self.assertEqual(self.booking.payment_status, "paid")
+        self.assertEqual(
+            self.booking.stripe_payment_intent_id,
+            "pi_test_webhook",
+        )
+
+        mock_event.assert_called_once()
+
 
 class BookingCreationTests(TestCase):
 
