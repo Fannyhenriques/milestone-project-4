@@ -420,8 +420,19 @@ def account(request):
 def booking_success(request):
     session_id = request.GET.get("session_id")
 
+    if not session_id:
+        return redirect("home")
+
     if session_id:
-        checkout_session = stripe.checkout.Session.retrieve(session_id)
+        try:
+            checkout_session = stripe.checkout.Session.retrieve(session_id)
+
+        except stripe.InvalidRequestError:
+            return redirect("home")
+
+        if checkout_session.payment_status != "paid":
+            return redirect("home")
+
 
         if checkout_session.payment_status == "paid":
             metadata = checkout_session.metadata.to_dict()

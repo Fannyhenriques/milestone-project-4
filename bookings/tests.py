@@ -452,7 +452,6 @@ class BookingRescheduleTests(TestCase):
         self.assertIn("next=", response.url)
 
 
-
 class BookingCreationValidationTests(TestCase):
 
     def test_valid_spa_booking_details(self):
@@ -514,3 +513,108 @@ class BookingCreationValidationTests(TestCase):
 
         self.assertFalse(form.is_valid())
         self.assertIn("number_of_guests", form.errors)
+
+
+class BookingPaymentTests(TestCase):
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="paymentuser",
+            password="testpassword123",
+        )
+
+        self.booking = Booking.objects.create(
+            user=self.user,
+            booking_type="spa",
+            payment_status="pending",
+            number_of_guests=1,
+            guest_first_name="Test",
+            guest_last_name="User",
+            guest_email="test@example.com",
+            booking_date=timezone.localdate() + timedelta(days=7),
+            booking_time=time(13, 0),
+        )
+
+        self.success_url = (
+            reverse("booking_success")
+            + "?session_id=cs_test_payment"
+        )
+
+    @patch("repose.views.stripe.checkout.Session.retrieve")
+    def test_unpaid_checkout_does_not_confirm_booking(
+        self, mock_retrieve
+    ):
+        mock_retrieve.return_value = SimpleNamespace(
+            payment_status="unpaid",
+        )
+
+        response = self.client.get(self.success_url)
+
+        self.assertRedirects(response, reverse("home"))
+
+        self.booking.refresh_from_db()
+
+        self.assertEqual(self.booking.payment_status, "pending")
+        self.assertIsNone(self.booking.stripe_payment_intent_id)
+
+        mock_retrieve.assert_called_once_with("cs_test_payment")
+
+    @patch("repose.views.stripe.checkout.Session.retrieve")
+    def test_paid_checkout_confirms_booking(self, mock_retrieve):
+        checkout_session = Mock()
+        checkout_session.payment_status = "paid"
+        checkout_session.metadata.to_dict.return_value = {}
+        checkout_session.client_reference_id = str(self.booking.id)
+        checkout_session.payment_intent = "pi_test_payment"
+
+        mock_retrieve.return_value = checkout_session
+
+        response = self.client.get(self.success_url)
+
+        self.assertEqual(response.status_code, 200)
+
+        self.booking.refresh_from_db()
+
+        self.assertEqual(self.booking.payment_status, "paid")
+        self.assertEqual(
+            self.booking.stripe_payment_intent_id,
+            "pi_test_payment",
+        )
+
+        mock_retrieve.assert_called_once_with("cs_test_payment")
+    
+
+    def test_success_page_requires_session_id(self):
+        response = self.client.get(
+            reverse("booking_success")
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("home"),
+        )
+
+        self.booking.refresh_from_db()
+
+        self.assertEqual(
+            self.booking.payment_status,
+            "pending",
+        )
+
+
+    @patch("repose.views.stripe.checkout.Session.retrieve")
+    def test_invalid_checkout_session(self, mock_retrieve):
+        mock_retrieve.side_effect = stripe.InvalidRequestError(
+            "No such checkout session",
+            "session_id",
+        )
+
+        response = self.client.get(
+            reverse("booking_success")
+            + "?session_id=cs_invalid"
+        )
+
+        self.assertRedirects(response, reverse("home"))
+
+        self.booking.refresh_from_db()
+        self.assertEqual(self.booking.payment_status, "pending")
