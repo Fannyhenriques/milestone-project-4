@@ -21,6 +21,7 @@ The deployed website can be viewed here:
 - [Code Validation](#code-validation)
 - [Lighthouse Testing](#lighthouse-testing)
 - [Deployment Testing](#deployment-testing)
+- [Automated Testing](#automated-testing)
 
 ---
 
@@ -532,5 +533,228 @@ The deployed Heroku version was tested separately from the local development env
 During initial deployment, Heroku selected Python 3.14.8. The application itself loaded, but some Django Admin model-list pages returned a server error.
 
 A `.python-version` file was added to the project root specifying Python 3.12. After redeployment, the Django Admin interface worked correctly.
+
+---
+
+## Automated Testing
+
+Automated tests were implemented using Django's built-in testing framework to verify core application functionality, form validation, user permissions, membership restrictions, booking management, and Stripe payment and refund handling.
+
+The application includes **34 automated tests**, organised into nine test classes across the `bookings`, `memberships`, and `repose` apps.
+
+Django's `TestCase` and test client were used to simulate user interactions and verify database changes. Stripe API responses and webhook events were mocked where appropriate, allowing payment-related functionality to be tested without processing real transactions.
+
+### Test Coverage Overview
+
+| Test Class | Tests | Result |
+|---|---:|---|
+| `BookingCancellationTests` | 8 | Pass |
+| `BookingRescheduleTests` | 6 | Pass |
+| `BookingCreationValidationTests` | 4 | Pass |
+| `BookingCreationTests` | 2 | Pass |
+| `BookingPaymentTests` | 5 | Pass |
+| `MembershipSecurityTests` | 3 | Pass |
+| `MembershipDiscountTests` | 2 | Pass |
+| `RegistrationTests` | 2 | Pass |
+| `LoginTests` | 2 | Pass |
+| **Total** | **34** | **Pass** |
+
+### Booking Creation and Validation Tests
+
+These tests verify that booking forms validate user input correctly, that bookings are created with the appropriate initial payment status, and that authenticated users cannot reuse another user's pending booking.
+
+| Test | Description | Result |
+|---|---|---|
+| Valid booking details | Verifies that valid booking details are accepted. | Pass |
+| Invalid booking time | Verifies that booking times outside the permitted time slots are rejected. | Pass |
+| Past date validation | Verifies that users cannot create bookings for dates in the past. | Pass |
+| Maximum guest limit | Verifies that bookings exceeding the permitted number of guests are rejected. | Pass |
+| Successful booking creation | Verifies that a new booking is created with the correct user, date, time, and `pending` payment status before checkout. | Pass |
+| Pending booking ownership | Verifies that an authenticated user cannot reuse another user's pending booking through a manipulated session reference. | Pass |
+
+**Test classes:** `BookingCreationValidationTests` and `BookingCreationTests`
+
+**Test Results:**
+
+<p align="center">
+<img src="documentation/testing/testing-booking-result.png" alt="Booking validation test results" width="400">
+</p>
+
+<p align="center">
+<img src="documentation/testing/testing-booking-creation-result.png" alt="Booking creation test results" width="400">
+</p>
+
+### Booking Rescheduling Tests
+
+These tests verify that users can reschedule eligible bookings while enforcing ownership restrictions and validating the selected date and time.
+
+| Test | Description | Result |
+|---|---|---|
+| Successful rescheduling | Verifies that users can reschedule their own bookings and that the updated date and time are saved correctly. | Pass |
+| Booking ownership | Verifies that users cannot reschedule another user's booking, even by accessing the URL directly. | Pass |
+| Past date validation | Verifies that bookings cannot be rescheduled to a date in the past. | Pass |
+| Invalid time validation | Verifies that booking times outside the permitted time slots are rejected. | Pass |
+| Past booking restriction | Verifies that bookings which have already taken place cannot be rescheduled. | Pass |
+| Login required | Verifies that unauthenticated users are redirected to the login page when attempting to access rescheduling. | Pass |
+
+**Test class:** `BookingRescheduleTests`
+
+**Test Results:**
+
+<p align="center">
+<img src="documentation/testing/testing-reschedule-result.png" alt="Booking rescheduling test results" width="400">
+</p>
+
+### Booking Cancellation and Refund Tests
+
+These tests verify booking cancellation functionality, user permissions, Stripe refund handling, and webhook updates. They also check that failed refund requests do not prevent bookings from being cancelled.
+
+| Test | Description | Result |
+|---|---|---|
+| Cancel without Stripe ID | Verifies that a user can cancel their booking without a Stripe PaymentIntent ID. | Pass |
+| Booking ownership | Verifies that users cannot cancel another user's booking. | Pass |
+| Stripe API failure | Confirms that a Stripe error does not prevent booking cancellation. | Pass |
+| Successful refund | Verifies that a successful refund is recorded correctly. | Pass |
+| Pending refund | Verifies that pending refunds are recorded while the booking is cancelled. | Pass |
+| Requires Action refund | Verifies that a refund requiring further action is recorded correctly while the booking is cancelled. | Pass |
+| Refund webhook | Verifies that the webhook updates the correct cancellation record. | Pass |
+| Duplicate cancellation | Verifies that repeated cancellation requests do not trigger duplicate refunds. | Pass |
+
+**Test class:** `BookingCancellationTests`
+
+**Test Results:**
+
+<p align="center">
+<img src="documentation/testing/testing-cancel-result.png" alt="Booking cancellation test results" width="400">
+</p>
+
+
+### Stripe Payment Tests
+
+These tests verify that bookings are only marked as paid after Stripe confirms a successful payment. They also test the handling of missing or invalid Checkout sessions and payment confirmation through Stripe webhooks.
+
+| Test | Description | Result |
+|---|---|---|
+| Unpaid checkout | Verifies that an unpaid Checkout session does not confirm the booking or change its payment status. | Pass |
+| Successful payment | Verifies that a paid Checkout session updates the booking status to `paid` and stores the Stripe PaymentIntent ID. | Pass |
+| Missing session ID | Verifies that accessing the payment success page without a Checkout session ID redirects the user without confirming payment. | Pass |
+| Invalid Checkout session | Verifies that an invalid Stripe Checkout session is rejected without changing the booking's payment status. | Pass |
+| Payment webhook | Verifies that a simulated successful Stripe webhook updates the referenced booking to `paid` and saves the PaymentIntent ID. | Pass |
+
+**Test class:** `BookingPaymentTests`
+
+**Test Results:**
+
+<p align="center">
+<img src="documentation/testing/testing-payment-result.png" alt="Booking payment test results" width="400">
+</p>
+
+### Membership Security Tests
+
+These tests verify that membership-related booking restrictions are enforced and that expired memberships no longer provide active membership benefits.
+
+| Test | Description | Result |
+|---|---|---|
+| Active membership and Spa Access | Verifies that an active member cannot book Spa Access separately because it is already included in their membership. | Pass |
+| Expired membership | Verifies that a user with an expired membership can book Spa Access as a regular customer. | Pass |
+| Multiple guests | Verifies that an active member cannot book a membership treatment for multiple guests. | Pass |
+
+**Test class:** `MembershipSecurityTests`
+
+**Test Results:**
+
+<p align="center">
+<img src="documentation/testing/testing-membership-result.png" alt="Membership security test results" width="400">
+</p>
+
+### Membership Discount Tests
+
+These tests verify that the membership discount is calculated correctly and that users cannot access another user's membership benefits by manipulating request parameters.
+
+| Test | Description | Result |
+|---|---|---|
+| Active membership discount | Verifies that an active member receives a 15% treatment discount and that the discounted amount is sent correctly to Stripe Checkout. | Pass |
+| Membership ownership | Verifies that a non-member cannot obtain another user's discount by submitting manipulated membership or user IDs. | Pass |
+
+**Test class:** `MembershipDiscountTests`
+
+**Test Results:**
+
+<p align="center">
+<img src="documentation/testing/testing-membership-2-result.png" alt="Membership discount test results" width="400">
+</p>
+
+### User Registration Tests
+
+These tests verify successful account registration and validation of duplicate email addresses.
+
+| Test | Description | Result |
+|---|---|---|
+| Successful registration | Verifies that a new user account is created, the user is automatically authenticated, and they are redirected to their account page. | Pass |
+| Duplicate email validation | Verifies that an email address already registered to another account is rejected, regardless of letter case. | Pass |
+
+**Test class:** `RegistrationTests`
+
+**Test Results:**
+
+<p align="center">
+<img src="documentation/testing/testing-reg-result.png" alt="Registration test results" width="400">
+</p>
+
+### User Login Tests
+
+These tests verify that registered users can authenticate successfully and that invalid login credentials do not create an authenticated session.
+
+| Test | Description | Result |
+|---|---|---|
+| Successful login | Verifies that a registered user can log in with valid credentials and that an authenticated session is created. | Pass |
+| Invalid login | Verifies that an incorrect password is rejected and that the user remains unauthenticated. | Pass |
+
+**Test class:** `LoginTests`
+
+**Test Results:**
+
+<p align="center">
+<img src="documentation/testing/testing-login-result.png" alt="Login test results" width="400">
+</p>
+
+### Running the Tests
+
+All automated tests can be executed from the project root using:
+
+```bash
+python manage.py test
+```
+
+Individual test classes can also be executed separately. For example:
+
+```bash
+python manage.py test bookings.tests.BookingCancellationTests
+```
+
+Django automatically creates a separate test database, executes the selected tests, and removes the test database once testing is complete.
+
+### Test Results
+
+All 34 automated tests have passed when executed in their respective test classes.
+
+The tests cover key validation rules, authenticated user permissions, booking CRUD functionality, membership restrictions, and payment-related database updates.
+
+**Full Test Suite Results:**
+
+<p align="center">
+<img src="documentation/testing/testing-all-result.png" alt="All automated test results" width="400">
+</p>
+
+
+### Stripe Testing
+
+Stripe API calls and webhook events were mocked during automated testing to verify application behaviour under controlled conditions.
+
+These automated tests do not independently verify Stripe's webhook signature validation or the complete live payment process.
+
+The payment, cancellation, and refund workflows were therefore also tested separately using **Stripe Sandbox**, including successful payments, successful refunds, pending refunds, failed refunds, and webhook processing.
+
+The results of these end-to-end checks are documented in the relevant manual testing sections.
 
 ---
