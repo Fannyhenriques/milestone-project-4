@@ -171,7 +171,7 @@ class BookingCancellationTests(TestCase):
         mock_refund.assert_called_once()
 
     @patch("repose.views.stripe.Refund.retrieve")
-    @patch("repose.views.stripe.Webhook.construct_event")
+    @patch("repose.webhooks.stripe.Webhook.construct_event")
     def test_webhook_updates_correct_cancellation(
         self, mock_event, mock_retrieve
     ):
@@ -617,7 +617,7 @@ class BookingPaymentTests(TestCase):
         self.booking.refresh_from_db()
         self.assertEqual(self.booking.payment_status, "pending")
 
-    @patch("repose.views.stripe.Webhook.construct_event")
+    @patch("repose.webhooks.stripe.Webhook.construct_event")
     def test_webhook_confirms_paid_booking(self, mock_event):
         mock_event.return_value = {
             "type": "checkout.session.completed",

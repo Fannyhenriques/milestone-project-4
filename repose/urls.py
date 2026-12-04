@@ -5,7 +5,7 @@ from bookings import views as booking_views
 from memberships import views as membership_views
 from services import views as service_views
 
-from . import views
+from . import views, webhooks
 
 
 urlpatterns = [
@@ -47,7 +47,7 @@ urlpatterns = [
         booking_views.booking_cancelled,
         name="booking_cancelled",
     ),
-    path("stripe/webhook/", views.stripe_webhook, name="stripe_webhook",),
+    path("stripe/webhook/", webhooks.stripe_webhook, name="stripe_webhook",),
     path(
         "membership/join/",
         membership_views.become_member,
