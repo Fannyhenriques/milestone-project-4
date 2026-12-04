@@ -2,6 +2,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 
 from bookings import views as booking_views
+from memberships import views as membership_views
 from services import views as service_views
 
 from . import views
@@ -12,7 +13,7 @@ urlpatterns = [
     path("about/", views.about, name="about"),
     path("treatments/", service_views.treatments, name="treatments"),
     path("packages/", service_views.packages, name="packages"),
-    path("membership/", views.membership, name="membership"),
+    path("membership/", membership_views.membership, name="membership"),
     path("register/", views.register, name="register"),
     path(
         "login/",
@@ -35,7 +36,11 @@ urlpatterns = [
         name="booking_cancelled",
     ),
     path("stripe/webhook/", views.stripe_webhook, name="stripe_webhook",),
-    path("membership/join/", views.become_member, name="become_member",),
+    path(
+        "membership/join/",
+        membership_views.become_member,
+        name="become_member",
+    ),
     path(
         "booking/<int:booking_id>/reschedule/",
         booking_views.reschedule_booking,

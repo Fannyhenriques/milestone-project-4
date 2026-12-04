@@ -30,54 +30,6 @@ def about(request):
     return render(request, "repose/about.html")
 
 
-
-def membership(request):
-    membership = None
-
-    if request.user.is_authenticated:
-        membership = getattr(request.user, "membership", None)
-
-    return render(
-        request,
-        "repose/membership.html",
-        {"membership": membership},
-    )
-
-
-@login_required
-def become_member(request):
-    if request.method != "POST":
-        return redirect("membership")
-
-    checkout_session = stripe.checkout.Session.create(
-        mode="payment",
-        customer_email=request.user.email,
-        metadata={
-            "payment_type": "membership",
-            "user_id": str(request.user.id),
-        },
-        line_items=[
-            {
-                "price_data": {
-                    "currency": "gbp",
-                    "product_data": {
-                        "name": "Repose Annual Membership",
-                    },
-                    "unit_amount": 99900,
-                },
-                "quantity": 1,
-            }
-        ],
-        success_url=(
-            request.build_absolute_uri("/book/success/")
-            + "?session_id={CHECKOUT_SESSION_ID}"
-        ),
-        cancel_url=request.build_absolute_uri("/book/cancelled/"),
-    )
-
-    return redirect(checkout_session.url, code=303)
-
-
 def register(request):
     if request.user.is_authenticated:
         return redirect("account")
