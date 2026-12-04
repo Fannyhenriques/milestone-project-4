@@ -1,22 +1,27 @@
-from datetime import date, time, datetime, timedelta
-from decimal import Decimal
-
 import logging
+from datetime import date, datetime, time, timedelta
+from decimal import Decimal
 
 import stripe
 
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.db import transaction
-from django.contrib import messages
 
-from .forms import BookingForm, BookingDetailsForm, BookingGuestForm, BookingRescheduleForm
-from services.models import Package, Treatment
 from memberships.models import Membership
+from services.models import Package, Treatment
+
+from .forms import (
+    BookingDetailsForm,
+    BookingForm,
+    BookingGuestForm,
+    BookingRescheduleForm
+)
 from .models import Booking, CancellationRecord
 
 logger = logging.getLogger(__name__)
