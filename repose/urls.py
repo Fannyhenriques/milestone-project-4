@@ -25,9 +25,17 @@ urlpatterns = [
     ),
     path("account/", views.account, name="account"),
     path("book/", booking_views.booking, name="booking"),
-    path("book/details/", booking_views.booking_details, name="booking_details"),
+    path(
+        "book/details/",
+        booking_views.booking_details,
+        name="booking_details"
+    ),
     path("book/guest/", booking_views.booking_guest, name="booking_guest"),
-    path("book/review/", views.booking_review, name="booking_review"),
+    path(
+        "book/review/",
+        booking_views.booking_review,
+        name="booking_review"
+    ),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("book/success/", views.booking_success, name="booking_success",),
     path(

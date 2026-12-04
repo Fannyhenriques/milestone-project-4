@@ -131,7 +131,7 @@ class MembershipDiscountTests(TestCase):
 
         session.save()
 
-    @patch("repose.views.stripe.checkout.Session.create")
+    @patch("bookings.views.stripe.checkout.Session.create")
     def test_active_member_receives_discount(self, mock_checkout):
         self.prepare_booking(self.member)
 
@@ -159,7 +159,7 @@ class MembershipDiscountTests(TestCase):
             8500,
         )
 
-    @patch("repose.views.stripe.checkout.Session.create")
+    @patch("bookings.views.stripe.checkout.Session.create")
     def test_cannot_use_another_users_membership(self, mock_checkout):
         self.prepare_booking(self.non_member)
 

@@ -692,7 +692,7 @@ class BookingCreationTests(TestCase):
 
         session.save()
 
-    @patch("repose.views.stripe.checkout.Session.create")
+    @patch("bookings.views.stripe.checkout.Session.create")
     def test_booking_created_with_pending_status(
         self, mock_checkout
     ):
@@ -721,7 +721,7 @@ class BookingCreationTests(TestCase):
             str(booking.id),
         )
 
-    @patch("repose.views.stripe.checkout.Session.create")
+    @patch("bookings.views.stripe.checkout.Session.create")
     def test_cannot_reuse_another_users_pending_booking(
         self, mock_checkout
     ):
