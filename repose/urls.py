@@ -2,6 +2,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 
 from bookings import views as booking_views
+from services import views as service_views
 
 from . import views
 
@@ -9,8 +10,8 @@ from . import views
 urlpatterns = [
     path("", views.home, name="home"),
     path("about/", views.about, name="about"),
-    path("treatments/", views.treatments, name="treatments"),
-    path("packages/", views.packages, name="packages"),
+    path("treatments/", service_views.treatments, name="treatments"),
+    path("packages/", service_views.packages, name="packages"),
     path("membership/", views.membership, name="membership"),
     path("register/", views.register, name="register"),
     path(
