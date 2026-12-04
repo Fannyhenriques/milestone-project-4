@@ -1,25 +1,11 @@
-from decimal import Decimal
-from datetime import date, time, datetime, timedelta
-
-import stripe
-
-from django.conf import settings
 from django.contrib.auth import login as auth_login
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
-from django.http import HttpResponse
-from django.views.decorators.csrf import csrf_exempt
 from django.utils import timezone
-from django.contrib.auth.models import User
 
-from bookings.forms import BookingForm, BookingDetailsForm, BookingGuestForm
 from bookings.models import Booking, CancellationRecord
-from services.models import Package, Treatment
-from memberships.models import Membership
+
 from .forms import RegistrationForm
-
-
-stripe.api_key = settings.STRIPE_SECRET_KEY
 
 
 def home(request):

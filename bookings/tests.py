@@ -170,7 +170,7 @@ class BookingCancellationTests(TestCase):
 
         mock_refund.assert_called_once()
 
-    @patch("repose.views.stripe.Refund.retrieve")
+    @patch("repose.webhooks.stripe.Refund.retrieve")
     @patch("repose.webhooks.stripe.Webhook.construct_event")
     def test_webhook_updates_correct_cancellation(
         self, mock_event, mock_retrieve
