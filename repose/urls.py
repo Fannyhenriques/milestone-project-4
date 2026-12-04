@@ -37,10 +37,14 @@ urlpatterns = [
         name="booking_review"
     ),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
-    path("book/success/", views.booking_success, name="booking_success",),
+    path(
+        "book/success/",
+         booking_views.booking_success,
+         name="booking_success",
+    ),
     path(
         "book/cancelled/",
-        views.booking_cancelled,
+        booking_views.booking_cancelled,
         name="booking_cancelled",
     ),
     path("stripe/webhook/", views.stripe_webhook, name="stripe_webhook",),

@@ -540,7 +540,7 @@ class BookingPaymentTests(TestCase):
             + "?session_id=cs_test_payment"
         )
 
-    @patch("repose.views.stripe.checkout.Session.retrieve")
+    @patch("bookings.views.stripe.checkout.Session.retrieve")
     def test_unpaid_checkout_does_not_confirm_booking(
         self, mock_retrieve
     ):
@@ -559,7 +559,7 @@ class BookingPaymentTests(TestCase):
 
         mock_retrieve.assert_called_once_with("cs_test_payment")
 
-    @patch("repose.views.stripe.checkout.Session.retrieve")
+    @patch("bookings.views.stripe.checkout.Session.retrieve")
     def test_paid_checkout_confirms_booking(self, mock_retrieve):
         checkout_session = Mock()
         checkout_session.payment_status = "paid"
@@ -600,7 +600,7 @@ class BookingPaymentTests(TestCase):
             "pending",
         )
 
-    @patch("repose.views.stripe.checkout.Session.retrieve")
+    @patch("bookings.views.stripe.checkout.Session.retrieve")
     def test_invalid_checkout_session(self, mock_retrieve):
         mock_retrieve.side_effect = stripe.InvalidRequestError(
             "No such checkout session",

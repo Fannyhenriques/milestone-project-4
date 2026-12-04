@@ -7,6 +7,7 @@ import stripe
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -15,6 +16,7 @@ from django.contrib import messages
 
 from .forms import BookingForm, BookingDetailsForm, BookingGuestForm, BookingRescheduleForm
 from services.models import Package, Treatment
+from memberships.models import Membership
 from .models import Booking, CancellationRecord
 
 logger = logging.getLogger(__name__)
@@ -271,6 +273,92 @@ def booking_review(request):
         request,
         "repose/booking_review.html",
         context,
+    )
+
+
+def booking_success(request):
+    session_id = request.GET.get("session_id")
+
+    if not session_id:
+        return redirect("home")
+
+    if session_id:
+        try:
+            checkout_session = stripe.checkout.Session.retrieve(session_id)
+
+        except stripe.InvalidRequestError:
+            return redirect("home")
+
+        if checkout_session.payment_status != "paid":
+            return redirect("home")
+
+
+        if checkout_session.payment_status == "paid":
+            metadata = checkout_session.metadata.to_dict()
+            payment_type = metadata.get("payment_type")
+
+            if payment_type == "membership":
+                user_id = metadata.get("user_id")
+
+                if user_id:
+                    user = User.objects.filter(id=user_id).first()
+
+                    if user:
+                        start_date = timezone.localdate()
+                        end_date = start_date + timedelta(days=365)
+
+                        Membership.objects.update_or_create(
+                            user=user,
+                            defaults={
+                                "start_date": start_date,
+                                "end_date": end_date,
+                                "is_active": True,
+                            },
+                        )
+
+            else:
+                booking_id = checkout_session.client_reference_id
+
+                booking = Booking.objects.filter(
+                    id=booking_id
+                ).first()
+
+                if booking:
+                    booking.payment_status = "paid"
+                    booking.stripe_payment_intent_id = (
+                        checkout_session.payment_intent
+                    )
+                    booking.save(
+                        update_fields=[
+                            "payment_status",
+                            "stripe_payment_intent_id",
+                        ]
+                    )
+
+
+    return render(
+        request,
+        "repose/booking_success.html",
+    )
+
+
+def booking_cancelled(request):
+    booking_id = request.session.get("pending_booking_id")
+
+    if booking_id:
+        booking = Booking.objects.filter(
+            id=booking_id,
+            payment_status="pending",
+        ).first()
+
+        if booking:
+            booking.payment_status = "cancelled"
+            booking.save(update_fields=["payment_status"])
+        request.session.pop("pending_booking_id", None)
+
+    return render(
+        request,
+        "repose/booking_cancelled.html",
     )
 
 
