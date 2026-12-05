@@ -56,7 +56,10 @@ def stripe_webhook(request):
                         )
             else:
                 booking_id = checkout_session["client_reference_id"]
-                booking = Booking.objects.filter(id=booking_id).first()
+                booking = Booking.objects.filter(
+                    id=booking_id,
+                    payment_status="pending",
+                ).first()
 
                 if booking:
                     booking.payment_status = "paid"

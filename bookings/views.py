@@ -325,7 +325,8 @@ def booking_success(request):
                 booking_id = checkout_session.client_reference_id
 
                 booking = Booking.objects.filter(
-                    id=booking_id
+                    id=booking_id,
+                    payment_status="pending",
                 ).first()
 
                 if booking:

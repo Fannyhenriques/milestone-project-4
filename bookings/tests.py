@@ -652,6 +652,75 @@ class BookingPaymentTests(TestCase):
 
         mock_event.assert_called_once()
 
+    @patch("bookings.views.stripe.checkout.Session.retrieve")
+    def test_paid_checkout_cannot_reactivate_cancelled_booking(
+        self, mock_retrieve
+    ):
+        self.booking.payment_status = "cancelled"
+        self.booking.save(update_fields=["payment_status"])
+
+        checkout_session = Mock()
+        checkout_session.payment_status = "paid"
+        checkout_session.metadata.to_dict.return_value = {}
+        checkout_session.client_reference_id = str(self.booking.id)
+        checkout_session.payment_intent = "pi_old_payment"
+
+        mock_retrieve.return_value = checkout_session
+
+        response = self.client.get(self.success_url)
+
+        self.assertEqual(response.status_code, 200)
+
+        self.booking.refresh_from_db()
+
+        self.assertEqual(
+            self.booking.payment_status,
+            "cancelled",
+        )
+        self.assertIsNone(
+            self.booking.stripe_payment_intent_id
+        )
+
+    @patch("repose.webhooks.stripe.Webhook.construct_event")
+    def test_webhook_cannot_reactivate_cancelled_booking(
+        self, mock_event
+    ):
+        self.booking.payment_status = "cancelled"
+        self.booking.save(update_fields=["payment_status"])
+
+        mock_event.return_value = {
+            "type": "checkout.session.completed",
+            "data": {
+                "object": {
+                    "payment_status": "paid",
+                    "metadata": SimpleNamespace(
+                        to_dict=lambda: {}
+                    ),
+                    "client_reference_id": str(self.booking.id),
+                    "payment_intent": "pi_old_payment",
+                },
+            },
+        }
+
+        response = self.client.post(
+            reverse("stripe_webhook"),
+            data="{}",
+            content_type="application/json",
+            HTTP_STRIPE_SIGNATURE="test_signature",
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.booking.refresh_from_db()
+
+        self.assertEqual(
+            self.booking.payment_status,
+            "cancelled",
+        )
+        self.assertIsNone(
+            self.booking.stripe_payment_intent_id
+        )
+
 
 class BookingCreationTests(TestCase):
 
