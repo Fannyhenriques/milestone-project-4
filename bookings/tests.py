@@ -1183,6 +1183,46 @@ class BookingCreationTests(TestCase):
             1,
         )
 
+    @patch("bookings.payments.stripe.checkout.Session.retrieve")
+    @patch("bookings.payments.stripe.checkout.Session.expire")
+    def test_unknown_checkout_status_blocks_payment(
+        self, mock_expire, mock_retrieve
+    ):
+        from .payments import expire_open_booking_checkouts
+
+        booking = Booking.objects.create(
+            user=self.user,
+            booking_type="spa",
+            payment_status="pending",
+            number_of_guests=1,
+            guest_first_name="Test",
+            guest_last_name="User",
+            guest_email="test@example.com",
+            booking_date=self.booking_date,
+            booking_time=time(13, 0),
+        )
+
+        BookingCheckoutSession.objects.create(
+            booking=booking,
+            original_booking_id=booking.id,
+            stripe_session_id="cs_test_unknown_status",
+            expected_amount=4900,
+            currency="gbp",
+        )
+
+        mock_retrieve.return_value = SimpleNamespace(
+            status="unexpected",
+        )
+
+        self.assertFalse(
+            expire_open_booking_checkouts(booking)
+        )
+
+        mock_retrieve.assert_called_once_with(
+            "cs_test_unknown_status"
+        )
+        mock_expire.assert_not_called()
+
     @patch("bookings.views.stripe.checkout.Session.create")
     def test_cannot_reuse_another_users_pending_booking(
         self, mock_checkout

@@ -348,7 +348,6 @@ def booking_success(request):
                 if not confirm_booking_payment(checkout_session):
                     return redirect("home")
 
-
     return render(
         request,
         "repose/booking_success.html",
@@ -356,8 +355,6 @@ def booking_success(request):
 
 
 def booking_cancelled(request):
-    request.session.pop("pending_booking_id", None)
-
     return render(
         request,
         "repose/booking_cancelled.html",

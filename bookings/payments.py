@@ -103,7 +103,7 @@ def expire_open_booking_checkouts(booking):
                     record.stripe_session_id
                 )
 
-            elif checkout_session.status == "complete":
+            elif checkout_session.status != "expired":
                 return False
 
         except stripe.StripeError:
