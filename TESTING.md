@@ -540,7 +540,7 @@ A `.python-version` file was added to the project root specifying Python 3.12. A
 
 Automated tests were implemented using Django's built-in testing framework to verify core application functionality, form validation, user permissions, membership restrictions, booking management, and Stripe payment and refund handling.
 
-The application includes **51 automated tests**, organised into nine test classes across the `bookings`, `memberships`, and `repose` apps.
+The application includes **53 automated tests**, organised into nine test classes across the `bookings`, `memberships`, and `repose` apps.
 
 Django's `TestCase` and test client were used to simulate user interactions and verify database changes. Stripe API responses and webhook events were mocked where appropriate, allowing payment-related functionality to be tested without processing real transactions.
 
@@ -551,14 +551,14 @@ Django's `TestCase` and test client were used to simulate user interactions and 
 | `BookingCancellationTests` | 8 | Pass |
 | `BookingRescheduleTests` | 6 | Pass |
 | `BookingCreationValidationTests` | 4 | Pass |
-| `BookingCreationTests` | 7 | Pass |
+| `BookingCreationTests` | 8 | Pass |
 | `BookingPaymentTests` | 11 | Pass |
 | `MembershipSecurityTests` | 3 | Pass |
 | `MembershipDiscountTests` | 2 | Pass |
-| `MembershipCheckoutTests` | 6 | Pass |
+| `MembershipCheckoutTests` | 7 | Pass |
 | `RegistrationTests` | 2 | Pass |
 | `LoginTests` | 2 | Pass |
-| **Total** | **51** | **Pass** |
+| **Total** | **53** | **Pass** |
 
 ### Booking Creation and Validation Tests
 
@@ -580,6 +580,7 @@ Additional tests verify that Stripe Checkout sessions are recorded correctly, ch
 | Completed Checkout session | Verifies that a completed Checkout session prevents the creation of another payment session for the same pending booking. | Pass |
 | Stripe API failure | Verifies that a Stripe API error prevents another Checkout session from being created when a previous session cannot be verified. | Pass |
 | Unknown Checkout status | Verifies that an unexpected Stripe Checkout status blocks further payment processing. | Pass |
+| Stripe Checkout API failure | Verifies that a Stripe error during Checkout creation redirects the user safely, keeps the booking pending, and does not create a Checkout record. | Pass |
 
 **Test classes:** `BookingCreationValidationTests` and `BookingCreationTests`
 
@@ -715,6 +716,7 @@ The tests cover the expected payment amount, currency, user ownership, successfu
 | Incorrect payment amount | Verifies that a membership payment with an incorrect amount is rejected without activating the membership. | Pass |
 | Incorrect currency | Verifies that a membership payment using an unexpected currency is rejected. | Pass |
 | Incorrect user | Verifies that a Checkout session containing a user ID that does not match the stored Checkout record cannot activate a membership. | Pass |
+| Stripe Checkout API failure | Verifies that a Stripe error during Checkout creation redirects the user safely without creating a Checkout record or activating a membership. | Pass |
 
 **Test class:** `MembershipCheckoutTests`
 
@@ -776,7 +778,7 @@ Django automatically creates a separate test database, executes the selected tes
 
 ### Test Results
 
-All 51 automated tests have passed when executed together using Django's test runner.
+All 53 automated tests have passed when executed together using Django's test runner.
 
 The test suite covers form validation, user authentication and permissions, booking CRUD functionality, membership restrictions and discounts, Stripe Checkout verification, payment processing, refund handling, and protection against duplicate or invalid payment confirmations.
 
