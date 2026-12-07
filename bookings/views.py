@@ -16,7 +16,10 @@ from django.utils import timezone
 from memberships.models import Membership
 from memberships.payments import confirm_membership_payment
 from services.models import Package, Treatment
-from .payments import confirm_booking_payment
+from .payments import (
+    confirm_booking_payment,
+    expire_open_booking_checkouts,
+    )
 
 from .forms import (
     BookingDetailsForm,
@@ -208,6 +211,22 @@ def booking_review(request):
         pending_booking_id = request.session.get("pending_booking_id")
 
         if pending_booking_id:
+            previous_booking = Booking.objects.filter(
+                id=pending_booking_id,
+                payment_status="pending",
+                user=request.user if request.user.is_authenticated else None,
+            ).first()
+
+            if previous_booking and not expire_open_booking_checkouts(
+                previous_booking
+            ):
+                messages.error(
+                    request,
+                    "Your previous payment could not be verified. "
+                    "Please try again later.",
+                )
+                return redirect("booking_review")
+
             booking = Booking.objects.filter(
                 id=pending_booking_id,
                 payment_status="pending",

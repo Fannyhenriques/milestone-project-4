@@ -1,3 +1,4 @@
+import stripe
 
 from django.db import transaction
 from django.utils import timezone
@@ -82,5 +83,30 @@ def confirm_booking_payment(checkout_session):
 
     checkout_record.processed_at = timezone.now()
     checkout_record.save(update_fields=["processed_at"])
+
+    return True
+
+
+def expire_open_booking_checkouts(booking):
+    checkout_records = booking.checkout_sessions.filter(
+        processed_at__isnull=True,
+    )
+
+    for record in checkout_records:
+        try:
+            checkout_session = stripe.checkout.Session.retrieve(
+                record.stripe_session_id
+            )
+
+            if checkout_session.status == "open":
+                stripe.checkout.Session.expire(
+                    record.stripe_session_id
+                )
+
+            elif checkout_session.status == "complete":
+                return False
+
+        except stripe.StripeError:
+            return False
 
     return True

@@ -1012,6 +1012,177 @@ class BookingCreationTests(TestCase):
         )
         self.assertEqual(checkout_record.booking, new_booking)
 
+    @patch("bookings.payments.stripe.checkout.Session.retrieve")
+    @patch("bookings.payments.stripe.checkout.Session.expire")
+    @patch("bookings.views.stripe.checkout.Session.create")
+    def test_previous_open_checkout_is_expired(
+        self, mock_create, mock_expire, mock_retrieve
+    ):
+        self.prepare_booking()
+
+        booking = Booking.objects.create(
+            user=self.user,
+            booking_type="spa",
+            payment_status="pending",
+            number_of_guests=1,
+            guest_first_name="Test",
+            guest_last_name="User",
+            guest_email="test@example.com",
+            booking_date=self.booking_date,
+            booking_time=time(13, 0),
+        )
+
+        BookingCheckoutSession.objects.create(
+            booking=booking,
+            original_booking_id=booking.id,
+            stripe_session_id="cs_test_previous",
+            expected_amount=4900,
+            currency="gbp",
+        )
+
+        session = self.client.session
+        session["pending_booking_id"] = booking.id
+        session.save()
+
+        mock_retrieve.return_value = SimpleNamespace(
+            status="open",
+        )
+
+        mock_create.return_value = SimpleNamespace(
+            id="cs_test_new",
+            url="https://checkout.stripe.com/test-session",
+        )
+
+        response = self.client.post(self.review_url)
+
+        self.assertEqual(response.status_code, 302)
+
+        mock_retrieve.assert_called_once_with(
+            "cs_test_previous"
+        )
+        mock_expire.assert_called_once_with(
+            "cs_test_previous"
+        )
+        mock_create.assert_called_once()
+
+        self.assertTrue(
+            BookingCheckoutSession.objects.filter(
+                booking=booking,
+                stripe_session_id="cs_test_new",
+            ).exists()
+        )
+
+    @patch("bookings.payments.stripe.checkout.Session.retrieve")
+    @patch("bookings.payments.stripe.checkout.Session.expire")
+    @patch("bookings.views.stripe.checkout.Session.create")
+    def test_completed_checkout_blocks_new_payment(
+        self, mock_create, mock_expire, mock_retrieve
+    ):
+        self.prepare_booking()
+
+        booking = Booking.objects.create(
+            user=self.user,
+            booking_type="spa",
+            payment_status="pending",
+            number_of_guests=1,
+            guest_first_name="Test",
+            guest_last_name="User",
+            guest_email="test@example.com",
+            booking_date=self.booking_date,
+            booking_time=time(13, 0),
+        )
+
+        checkout_record = BookingCheckoutSession.objects.create(
+            booking=booking,
+            original_booking_id=booking.id,
+            stripe_session_id="cs_test_completed",
+            expected_amount=4900,
+            currency="gbp",
+        )
+
+        session = self.client.session
+        session["pending_booking_id"] = booking.id
+        session.save()
+
+        mock_retrieve.return_value = SimpleNamespace(
+            status="complete",
+        )
+
+        response = self.client.post(self.review_url)
+
+        self.assertRedirects(response, self.review_url)
+
+        mock_retrieve.assert_called_once_with(
+            "cs_test_completed"
+        )
+        mock_expire.assert_not_called()
+        mock_create.assert_not_called()
+
+        booking.refresh_from_db()
+        checkout_record.refresh_from_db()
+
+        self.assertEqual(booking.payment_status, "pending")
+        self.assertIsNone(checkout_record.processed_at)
+
+        self.assertEqual(Booking.objects.count(), 1)
+        self.assertEqual(
+            BookingCheckoutSession.objects.count(),
+            1,
+        )
+
+    @patch("bookings.payments.stripe.checkout.Session.retrieve")
+    @patch("bookings.views.stripe.checkout.Session.create")
+    def test_stripe_error_blocks_new_checkout(
+        self, mock_create, mock_retrieve
+    ):
+        self.prepare_booking()
+
+        booking = Booking.objects.create(
+            user=self.user,
+            booking_type="spa",
+            payment_status="pending",
+            number_of_guests=1,
+            guest_first_name="Test",
+            guest_last_name="User",
+            guest_email="test@example.com",
+            booking_date=self.booking_date,
+            booking_time=time(13, 0),
+        )
+
+        BookingCheckoutSession.objects.create(
+            booking=booking,
+            original_booking_id=booking.id,
+            stripe_session_id="cs_test_previous",
+            expected_amount=4900,
+            currency="gbp",
+        )
+
+        session = self.client.session
+        session["pending_booking_id"] = booking.id
+        session.save()
+
+        mock_retrieve.side_effect = stripe.StripeError(
+            "Simulated Stripe connection failure"
+        )
+
+        response = self.client.post(self.review_url)
+
+        self.assertRedirects(response, self.review_url)
+
+        mock_retrieve.assert_called_once_with(
+            "cs_test_previous"
+        )
+        mock_create.assert_not_called()
+
+        booking.refresh_from_db()
+        self.assertEqual(booking.payment_status, "pending")
+
+        self.assertEqual(Booking.objects.count(), 1)
+        self.assertEqual(
+            BookingCheckoutSession.objects.count(),
+            1,
+        )
+
     @patch("bookings.views.stripe.checkout.Session.create")
     def test_cannot_reuse_another_users_pending_booking(
         self, mock_checkout
