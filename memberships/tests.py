@@ -299,3 +299,199 @@ class MembershipCheckoutTests(TestCase):
 
         checkout_record.refresh_from_db()
         self.assertIsNotNone(checkout_record.processed_at)
+
+    @patch("bookings.views.stripe.checkout.Session.retrieve")
+    def test_membership_payment_is_processed_only_once(
+        self, mock_retrieve
+    ):
+        checkout_record = MembershipCheckoutSession.objects.create(
+            user=self.user,
+            stripe_session_id="cs_test_membership_repeat",
+            expected_amount=99900,
+            currency="gbp",
+        )
+
+        metadata = {
+            "payment_type": "membership",
+            "user_id": str(self.user.id),
+        }
+
+        mock_retrieve.return_value = SimpleNamespace(
+            id="cs_test_membership_repeat",
+            payment_status="paid",
+            amount_total=99900,
+            currency="gbp",
+            metadata=SimpleNamespace(
+                payment_type="membership",
+                user_id=str(self.user.id),
+                to_dict=lambda: metadata,
+            ),
+        )
+
+        success_url = (
+            reverse("booking_success")
+            + "?session_id=cs_test_membership_repeat"
+        )
+
+        first_response = self.client.get(success_url)
+        self.assertEqual(first_response.status_code, 200)
+
+        checkout_record.refresh_from_db()
+        first_processed_at = checkout_record.processed_at
+
+        self.assertIsNotNone(first_processed_at)
+        self.assertTrue(
+            Membership.objects.filter(
+                user=self.user,
+                is_active=True,
+            ).exists()
+        )
+
+        with patch(
+            "memberships.payments.Membership.objects.update_or_create"
+        ) as mock_update:
+            second_response = self.client.get(success_url)
+
+        self.assertEqual(second_response.status_code, 200)
+        mock_update.assert_not_called()
+
+        checkout_record.refresh_from_db()
+        self.assertEqual(
+            checkout_record.processed_at,
+            first_processed_at,
+        )
+
+    @patch("bookings.views.stripe.checkout.Session.retrieve")
+    def test_membership_checkout_with_wrong_amount_is_rejected(
+        self, mock_retrieve
+    ):
+        checkout_record = MembershipCheckoutSession.objects.create(
+            user=self.user,
+            stripe_session_id="cs_test_membership_wrong_amount",
+            expected_amount=99900,
+            currency="gbp",
+        )
+
+        metadata = {
+            "payment_type": "membership",
+            "user_id": str(self.user.id),
+        }
+
+        mock_retrieve.return_value = SimpleNamespace(
+            id="cs_test_membership_wrong_amount",
+            payment_status="paid",
+            amount_total=99800,
+            currency="gbp",
+            metadata=SimpleNamespace(
+                payment_type="membership",
+                user_id=str(self.user.id),
+                to_dict=lambda: metadata,
+            ),
+        )
+
+        response = self.client.get(
+            reverse("booking_success")
+            + "?session_id=cs_test_membership_wrong_amount"
+        )
+
+        self.assertRedirects(response, reverse("home"))
+
+        self.assertFalse(
+            Membership.objects.filter(user=self.user).exists()
+        )
+
+        checkout_record.refresh_from_db()
+        self.assertIsNone(checkout_record.processed_at)
+
+    @patch("bookings.views.stripe.checkout.Session.retrieve")
+    def test_membership_checkout_with_wrong_currency_is_rejected(
+        self, mock_retrieve
+    ):
+        checkout_record = MembershipCheckoutSession.objects.create(
+            user=self.user,
+            stripe_session_id="cs_test_membership_wrong_currency",
+            expected_amount=99900,
+            currency="gbp",
+        )
+
+        metadata = {
+            "payment_type": "membership",
+            "user_id": str(self.user.id),
+        }
+
+        mock_retrieve.return_value = SimpleNamespace(
+            id="cs_test_membership_wrong_currency",
+            payment_status="paid",
+            amount_total=99900,
+            currency="usd",
+            metadata=SimpleNamespace(
+                payment_type="membership",
+                user_id=str(self.user.id),
+                to_dict=lambda: metadata,
+            ),
+        )
+
+        response = self.client.get(
+            reverse("booking_success")
+            + "?session_id=cs_test_membership_wrong_currency"
+        )
+
+        self.assertRedirects(response, reverse("home"))
+
+        self.assertFalse(
+            Membership.objects.filter(user=self.user).exists()
+        )
+
+        checkout_record.refresh_from_db()
+        self.assertIsNone(checkout_record.processed_at)
+
+    @patch("bookings.views.stripe.checkout.Session.retrieve")
+    def test_membership_checkout_with_wrong_user_is_rejected(
+        self, mock_retrieve
+    ):
+        other_user = get_user_model().objects.create_user(
+            username="othercheckoutuser",
+            password="testpassword123",
+        )
+
+        checkout_record = MembershipCheckoutSession.objects.create(
+            user=self.user,
+            stripe_session_id="cs_test_membership_wrong_user",
+            expected_amount=99900,
+            currency="gbp",
+        )
+
+        metadata = {
+            "payment_type": "membership",
+            "user_id": str(other_user.id),
+        }
+
+        mock_retrieve.return_value = SimpleNamespace(
+            id="cs_test_membership_wrong_user",
+            payment_status="paid",
+            amount_total=99900,
+            currency="gbp",
+            metadata=SimpleNamespace(
+                payment_type="membership",
+                user_id=str(other_user.id),
+                to_dict=lambda: metadata,
+            ),
+        )
+
+        response = self.client.get(
+            reverse("booking_success")
+            + "?session_id=cs_test_membership_wrong_user"
+        )
+
+        self.assertRedirects(response, reverse("home"))
+
+        self.assertFalse(Membership.objects.filter(
+            user=self.user
+        ).exists())
+
+        self.assertFalse(Membership.objects.filter(
+            user=other_user
+        ).exists())
+
+        checkout_record.refresh_from_db()
+        self.assertIsNone(checkout_record.processed_at)
