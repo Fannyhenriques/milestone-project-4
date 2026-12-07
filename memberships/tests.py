@@ -249,3 +249,53 @@ class MembershipCheckoutTests(TestCase):
         self.assertEqual(checkout_record.expected_amount, 99900)
         self.assertEqual(checkout_record.currency, "gbp")
         self.assertIsNone(checkout_record.processed_at)
+
+    @patch("bookings.views.stripe.checkout.Session.retrieve")
+    def test_paid_membership_checkout_activates_membership(
+        self, mock_retrieve
+    ):
+        checkout_record = MembershipCheckoutSession.objects.create(
+            user=self.user,
+            stripe_session_id="cs_test_membership_paid",
+            expected_amount=99900,
+            currency="gbp",
+        )
+
+        metadata = {
+            "payment_type": "membership",
+            "user_id": str(self.user.id),
+        }
+
+        mock_retrieve.return_value = SimpleNamespace(
+            id="cs_test_membership_paid",
+            payment_status="paid",
+            amount_total=99900,
+            currency="gbp",
+            metadata=SimpleNamespace(
+                payment_type="membership",
+                user_id=str(self.user.id),
+                to_dict=lambda: metadata,
+            ),
+        )
+
+        response = self.client.get(
+            reverse("booking_success")
+            + "?session_id=cs_test_membership_paid"
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        membership = Membership.objects.get(user=self.user)
+
+        self.assertTrue(membership.is_active)
+        self.assertEqual(
+            membership.start_date,
+            timezone.localdate(),
+        )
+        self.assertEqual(
+            membership.end_date,
+            timezone.localdate() + timedelta(days=365),
+        )
+
+        checkout_record.refresh_from_db()
+        self.assertIsNotNone(checkout_record.processed_at)

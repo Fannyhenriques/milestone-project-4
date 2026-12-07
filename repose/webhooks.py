@@ -1,15 +1,11 @@
-from datetime import timedelta
-
 import stripe
 
 from django.conf import settings
-from django.contrib.auth.models import User
 from django.http import HttpResponse
-from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
-from bookings.models import Booking, CancellationRecord
-from memberships.models import Membership
+from bookings.models import CancellationRecord
+from memberships.payments import confirm_membership_payment
 from bookings.payments import confirm_booking_payment
 
 stripe.api_key = settings.STRIPE_SECRET_KEY
@@ -37,41 +33,9 @@ def stripe_webhook(request):
             payment_type = metadata.get("payment_type")
 
             if payment_type == "membership":
-                user_id = metadata.get("user_id")
-
-                if user_id:
-                    user = User.objects.filter(id=user_id).first()
-
-                    if user:
-                        start_date = timezone.localdate()
-                        end_date = start_date + timedelta(days=365)
-
-                        Membership.objects.update_or_create(
-                            user=user,
-                            defaults={
-                                "start_date": start_date,
-                                "end_date": end_date,
-                                "is_active": True,
-                            },
-                        )
+                confirm_membership_payment(checkout_session)
             else:
-                booking_id = checkout_session["client_reference_id"]
-                booking = Booking.objects.filter(
-                    id=booking_id,
-                    payment_status="pending",
-                ).first()
-
-                if booking:
-                    booking.payment_status = "paid"
-                    booking.stripe_payment_intent_id = (
-                        checkout_session["payment_intent"]
-                    )
-                    booking.save(
-                        update_fields=[
-                            "payment_status",
-                            "stripe_payment_intent_id",
-                        ]
-                    )
+                confirm_booking_payment(checkout_session)
 
     elif event["type"] == "checkout.session.expired":
         pass

@@ -14,6 +14,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from memberships.models import Membership
+from memberships.payments import confirm_membership_payment
 from services.models import Package, Treatment
 from .payments import confirm_booking_payment
 
@@ -312,23 +313,8 @@ def booking_success(request):
             payment_type = metadata.get("payment_type")
 
             if payment_type == "membership":
-                user_id = metadata.get("user_id")
-
-                if user_id:
-                    user = User.objects.filter(id=user_id).first()
-
-                    if user:
-                        start_date = timezone.localdate()
-                        end_date = start_date + timedelta(days=365)
-
-                        Membership.objects.update_or_create(
-                            user=user,
-                            defaults={
-                                "start_date": start_date,
-                                "end_date": end_date,
-                                "is_active": True,
-                            },
-                        )
+                if not confirm_membership_payment(checkout_session):
+                    return redirect("home")
 
             else:
                 if not confirm_booking_payment(checkout_session):
