@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.urls import reverse
 
 from bookings.forms import BookingForm, BookingDetailsForm
-from .models import Membership
+from .models import Membership, MembershipCheckoutSession
 from services.models import Treatment
 
 
@@ -199,3 +199,53 @@ class MembershipDiscountTests(TestCase):
             checkout_data["line_items"][0]["price_data"]["unit_amount"],
             10000,
         )
+
+
+class MembershipCheckoutTests(TestCase):
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="checkoutmember",
+            email="member@example.com",
+            password="testpassword123",
+        )
+
+        self.checkout_url = reverse("become_member")
+
+    @patch("memberships.views.stripe.checkout.Session.create")
+    def test_membership_checkout_session_is_saved(
+        self, mock_checkout
+    ):
+        self.client.force_login(self.user)
+
+        mock_checkout.return_value = SimpleNamespace(
+            id="cs_test_membership",
+            url="https://checkout.stripe.com/test-membership",
+        )
+
+        response = self.client.post(self.checkout_url)
+
+        self.assertIn(response.status_code, (302, 303))
+
+        mock_checkout.assert_called_once()
+
+        checkout_data = mock_checkout.call_args.kwargs
+
+        self.assertEqual(
+            checkout_data["line_items"][0]["price_data"]["unit_amount"],
+            99900,
+        )
+
+        self.assertEqual(
+            checkout_data["metadata"]["user_id"],
+            str(self.user.id),
+        )
+
+        checkout_record = MembershipCheckoutSession.objects.get(
+            stripe_session_id="cs_test_membership"
+        )
+
+        self.assertEqual(checkout_record.user, self.user)
+        self.assertEqual(checkout_record.expected_amount, 99900)
+        self.assertEqual(checkout_record.currency, "gbp")
+        self.assertIsNone(checkout_record.processed_at)

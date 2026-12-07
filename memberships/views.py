@@ -4,6 +4,9 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 
+from .models import MembershipCheckoutSession
+
+MEMBERSHIP_PRICE_PENCE = 99900
 
 stripe.api_key = settings.STRIPE_SECRET_KEY
 
@@ -40,7 +43,7 @@ def become_member(request):
                     "product_data": {
                         "name": "Repose Annual Membership",
                     },
-                    "unit_amount": 99900,
+                    "unit_amount": MEMBERSHIP_PRICE_PENCE,
                 },
                 "quantity": 1,
             }
@@ -50,6 +53,13 @@ def become_member(request):
             + "?session_id={CHECKOUT_SESSION_ID}"
         ),
         cancel_url=request.build_absolute_uri("/book/cancelled/"),
+    )
+
+    MembershipCheckoutSession.objects.create(
+        user=request.user,
+        stripe_session_id=checkout_session.id,
+        expected_amount=MEMBERSHIP_PRICE_PENCE,
+        currency="gbp",
     )
 
     return redirect(checkout_session.url, code=303)
