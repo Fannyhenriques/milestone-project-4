@@ -259,30 +259,43 @@ def booking_review(request):
 
             request.session["pending_booking_id"] = booking.id
 
-        checkout_session = stripe.checkout.Session.create(
-            mode="payment",
-            client_reference_id=str(booking.id),
-            customer_email=booking.guest_email,
-            line_items=[
-                {
-                    "price_data": {
-                        "currency": "gbp",
-                        "product_data": {
-                            "name": item_name,
+        try:
+            checkout_session = stripe.checkout.Session.create(
+                mode="payment",
+                client_reference_id=str(booking.id),
+                customer_email=booking.guest_email,
+                line_items=[
+                    {
+                        "price_data": {
+                            "currency": "gbp",
+                            "product_data": {
+                                "name": item_name,
+                            },
+                            "unit_amount": int(unit_price * 100),
                         },
-                        "unit_amount": int(unit_price * 100),
-                    },
-                    "quantity": quantity,
-                }
-            ],
-            success_url=(
-                request.build_absolute_uri("/book/success/")
-                + "?session_id={CHECKOUT_SESSION_ID}"
-            ),
-            cancel_url=request.build_absolute_uri(
-                "/book/cancelled/"
-            ),
-        )
+                        "quantity": quantity,
+                    }
+                ],
+                success_url=(
+                    request.build_absolute_uri("/book/success/")
+                    + "?session_id={CHECKOUT_SESSION_ID}"
+                ),
+                cancel_url=request.build_absolute_uri(
+                    "/book/cancelled/"
+                ),
+            )
+
+        except stripe.StripeError:
+            logger.exception(
+                "Stripe Checkout creation failed for booking %s",
+                booking.id,
+            )
+            messages.error(
+                request,
+                "We couldn't start your payment. "
+                "Please try again.",
+            )
+            return redirect("booking_review")
 
         BookingCheckoutSession.objects.create(
             booking=booking,

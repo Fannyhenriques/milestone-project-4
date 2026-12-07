@@ -1,3 +1,5 @@
+import stripe
+
 from datetime import timedelta
 from decimal import Decimal
 from types import SimpleNamespace
@@ -495,3 +497,31 @@ class MembershipCheckoutTests(TestCase):
 
         checkout_record.refresh_from_db()
         self.assertIsNone(checkout_record.processed_at)
+
+    @patch("memberships.views.stripe.checkout.Session.create")
+    def test_stripe_error_does_not_create_membership_checkout(
+        self, mock_checkout
+    ):
+        self.client.force_login(self.user)
+
+        mock_checkout.side_effect = stripe.StripeError(
+            "Simulated Stripe connection failure"
+        )
+
+        response = self.client.post(self.checkout_url)
+
+        self.assertRedirects(response, reverse("membership"))
+
+        self.assertFalse(
+            MembershipCheckoutSession.objects.filter(
+                user=self.user
+            ).exists()
+        )
+
+        self.assertFalse(
+            Membership.objects.filter(
+                user=self.user
+            ).exists()
+        )
+
+        mock_checkout.assert_called_once()

@@ -1272,3 +1272,31 @@ class BookingCreationTests(TestCase):
             checkout_data["client_reference_id"],
             str(new_booking.id),
         )
+
+    @patch("bookings.views.stripe.checkout.Session.create")
+    def test_stripe_error_keeps_booking_pending(
+        self, mock_checkout
+    ):
+        import stripe
+
+        self.prepare_booking()
+
+        mock_checkout.side_effect = stripe.StripeError(
+            "Simulated Stripe connection failure"
+        )
+
+        response = self.client.post(self.review_url)
+
+        self.assertRedirects(response, self.review_url)
+
+        booking = Booking.objects.get(user=self.user)
+
+        self.assertEqual(booking.payment_status, "pending")
+
+        self.assertFalse(
+            BookingCheckoutSession.objects.filter(
+                booking=booking
+            ).exists()
+        )
+
+        mock_checkout.assert_called_once()
