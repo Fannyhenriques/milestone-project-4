@@ -153,3 +153,37 @@ class CancellationRecord(models.Model):
         return (
             f"Cancellation for booking {self.original_booking_id}"
         )
+
+
+class BookingCheckoutSession(models.Model):
+    booking = models.ForeignKey(
+        Booking,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="checkout_sessions",
+    )
+
+    original_booking_id = models.PositiveBigIntegerField()
+
+    stripe_session_id = models.CharField(
+        max_length=255,
+        unique=True,
+    )
+
+    expected_amount = models.PositiveIntegerField()
+
+    currency = models.CharField(
+        max_length=3,
+        default="gbp",
+    )
+
+    processed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Checkout for booking {self.original_booking_id}"
