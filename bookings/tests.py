@@ -540,6 +540,14 @@ class BookingPaymentTests(TestCase):
             + "?session_id=cs_test_payment"
         )
 
+        self.checkout_record = BookingCheckoutSession.objects.create(
+            booking=self.booking,
+            original_booking_id=self.booking.id,
+            stripe_session_id="cs_test_payment",
+            expected_amount=4900,
+            currency="gbp",
+        )
+
     @patch("bookings.views.stripe.checkout.Session.retrieve")
     def test_unpaid_checkout_does_not_confirm_booking(
         self, mock_retrieve
@@ -562,6 +570,9 @@ class BookingPaymentTests(TestCase):
     @patch("bookings.views.stripe.checkout.Session.retrieve")
     def test_paid_checkout_confirms_booking(self, mock_retrieve):
         checkout_session = Mock()
+        checkout_session.id = "cs_test_payment"
+        checkout_session.amount_total = 4900
+        checkout_session.currency = "gbp"
         checkout_session.payment_status = "paid"
         checkout_session.metadata.to_dict.return_value = {}
         checkout_session.client_reference_id = str(self.booking.id)
@@ -629,6 +640,9 @@ class BookingPaymentTests(TestCase):
                     ),
                     "client_reference_id": str(self.booking.id),
                     "payment_intent": "pi_test_webhook",
+                    "id": "cs_test_payment",
+                    "amount_total": 4900,
+                    "currency": "gbp",
                 },
             },
         }
@@ -660,6 +674,9 @@ class BookingPaymentTests(TestCase):
         self.booking.save(update_fields=["payment_status"])
 
         checkout_session = Mock()
+        checkout_session.id = "cs_test_payment"
+        checkout_session.amount_total = 4900
+        checkout_session.currency = "gbp"
         checkout_session.payment_status = "paid"
         checkout_session.metadata.to_dict.return_value = {}
         checkout_session.client_reference_id = str(self.booking.id)
@@ -669,7 +686,7 @@ class BookingPaymentTests(TestCase):
 
         response = self.client.get(self.success_url)
 
-        self.assertEqual(response.status_code, 200)
+        self.assertRedirects(response, reverse("home"))
 
         self.booking.refresh_from_db()
 
@@ -698,6 +715,9 @@ class BookingPaymentTests(TestCase):
                     ),
                     "client_reference_id": str(self.booking.id),
                     "payment_intent": "pi_old_payment",
+                    "id": "cs_test_payment",
+                    "amount_total": 4900,
+                    "currency": "gbp",
                 },
             },
         }

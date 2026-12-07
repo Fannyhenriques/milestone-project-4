@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from memberships.models import Membership
 from services.models import Package, Treatment
+from .payments import confirm_booking_payment
 
 from .forms import (
     BookingDetailsForm,
@@ -330,24 +331,8 @@ def booking_success(request):
                         )
 
             else:
-                booking_id = checkout_session.client_reference_id
-
-                booking = Booking.objects.filter(
-                    id=booking_id,
-                    payment_status="pending",
-                ).first()
-
-                if booking:
-                    booking.payment_status = "paid"
-                    booking.stripe_payment_intent_id = (
-                        checkout_session.payment_intent
-                    )
-                    booking.save(
-                        update_fields=[
-                            "payment_status",
-                            "stripe_payment_intent_id",
-                        ]
-                    )
+                if not confirm_booking_payment(checkout_session):
+                    return redirect("home")
 
 
     return render(
@@ -357,18 +342,7 @@ def booking_success(request):
 
 
 def booking_cancelled(request):
-    booking_id = request.session.get("pending_booking_id")
-
-    if booking_id:
-        booking = Booking.objects.filter(
-            id=booking_id,
-            payment_status="pending",
-        ).first()
-
-        if booking:
-            booking.payment_status = "cancelled"
-            booking.save(update_fields=["payment_status"])
-        request.session.pop("pending_booking_id", None)
+    request.session.pop("pending_booking_id", None)
 
     return render(
         request,

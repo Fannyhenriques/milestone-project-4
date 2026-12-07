@@ -10,7 +10,7 @@ from django.views.decorators.csrf import csrf_exempt
 
 from bookings.models import Booking, CancellationRecord
 from memberships.models import Membership
-
+from bookings.payments import confirm_booking_payment
 
 stripe.api_key = settings.STRIPE_SECRET_KEY
 
@@ -74,17 +74,7 @@ def stripe_webhook(request):
                     )
 
     elif event["type"] == "checkout.session.expired":
-        checkout_session = event["data"]["object"]
-        booking_id = checkout_session["client_reference_id"]
-
-        booking = Booking.objects.filter(
-            id=booking_id,
-            payment_status="pending",
-        ).first()
-
-        if booking:
-            booking.payment_status = "cancelled"
-            booking.save(update_fields=["payment_status"])
+        pass
 
     elif event["type"] in (
         "refund.created",
