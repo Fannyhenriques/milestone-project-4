@@ -594,6 +594,134 @@ class BookingPaymentTests(TestCase):
 
         mock_retrieve.assert_called_once_with("cs_test_payment")
 
+
+    @patch("bookings.views.stripe.checkout.Session.retrieve")
+    def test_checkout_with_wrong_amount_is_rejected(
+        self, mock_retrieve
+    ):
+        checkout_session = Mock()
+        checkout_session.id = "cs_test_payment"
+        checkout_session.payment_status = "paid"
+        checkout_session.amount_total = 4800
+        checkout_session.currency = "gbp"
+        checkout_session.metadata.to_dict.return_value = {}
+        checkout_session.client_reference_id = str(self.booking.id)
+        checkout_session.payment_intent = "pi_wrong_amount"
+
+        mock_retrieve.return_value = checkout_session
+
+        response = self.client.get(self.success_url)
+
+        self.assertRedirects(response, reverse("home"))
+
+        self.booking.refresh_from_db()
+        self.checkout_record.refresh_from_db()
+
+        self.assertEqual(self.booking.payment_status, "pending")
+        self.assertIsNone(self.booking.stripe_payment_intent_id)
+        self.assertIsNone(self.checkout_record.processed_at)
+
+
+    @patch("bookings.views.stripe.checkout.Session.retrieve")
+    def test_checkout_with_wrong_currency_is_rejected(
+        self, mock_retrieve
+    ):
+        checkout_session = Mock()
+        checkout_session.id = "cs_test_payment"
+        checkout_session.payment_status = "paid"
+        checkout_session.amount_total = 4900
+        checkout_session.currency = "usd"
+        checkout_session.metadata.to_dict.return_value = {}
+        checkout_session.client_reference_id = str(self.booking.id)
+        checkout_session.payment_intent = "pi_wrong_currency"
+
+        mock_retrieve.return_value = checkout_session
+
+        response = self.client.get(self.success_url)
+
+        self.assertRedirects(response, reverse("home"))
+
+        self.booking.refresh_from_db()
+        self.checkout_record.refresh_from_db()
+
+        self.assertEqual(self.booking.payment_status, "pending")
+        self.assertIsNone(self.booking.stripe_payment_intent_id)
+        self.assertIsNone(self.checkout_record.processed_at)
+
+
+    @patch("bookings.views.stripe.checkout.Session.retrieve")
+    def test_checkout_with_unknown_session_is_rejected(
+        self, mock_retrieve
+    ):
+        checkout_session = Mock()
+        checkout_session.id = "cs_test_unknown"
+        checkout_session.payment_status = "paid"
+        checkout_session.amount_total = 4900
+        checkout_session.currency = "gbp"
+        checkout_session.metadata.to_dict.return_value = {}
+        checkout_session.client_reference_id = str(self.booking.id)
+        checkout_session.payment_intent = "pi_unknown_session"
+
+        mock_retrieve.return_value = checkout_session
+
+        response = self.client.get(
+            reverse("booking_success")
+            + "?session_id=cs_test_unknown"
+        )
+
+        self.assertRedirects(response, reverse("home"))
+
+        self.booking.refresh_from_db()
+        self.checkout_record.refresh_from_db()
+
+        self.assertEqual(self.booking.payment_status, "pending")
+        self.assertIsNone(self.booking.stripe_payment_intent_id)
+        self.assertIsNone(self.checkout_record.processed_at)
+
+
+    @patch("bookings.views.stripe.checkout.Session.retrieve")
+    def test_paid_checkout_is_processed_only_once(
+        self, mock_retrieve
+    ):
+        checkout_session = Mock()
+        checkout_session.id = "cs_test_payment"
+        checkout_session.payment_status = "paid"
+        checkout_session.amount_total = 4900
+        checkout_session.currency = "gbp"
+        checkout_session.metadata.to_dict.return_value = {}
+        checkout_session.client_reference_id = str(self.booking.id)
+        checkout_session.payment_intent = "pi_test_payment"
+
+        mock_retrieve.return_value = checkout_session
+
+        # First payment confirmation
+        first_response = self.client.get(self.success_url)
+
+        self.assertEqual(first_response.status_code, 200)
+
+        self.checkout_record.refresh_from_db()
+        first_processed_at = self.checkout_record.processed_at
+
+        self.assertIsNotNone(first_processed_at)
+
+        # Repeat the same payment confirmation
+        second_response = self.client.get(self.success_url)
+
+        self.assertEqual(second_response.status_code, 200)
+
+        self.booking.refresh_from_db()
+        self.checkout_record.refresh_from_db()
+
+        self.assertEqual(self.booking.payment_status, "paid")
+        self.assertEqual(
+            self.booking.stripe_payment_intent_id,
+            "pi_test_payment",
+        )
+        self.assertEqual(
+            self.checkout_record.processed_at,
+            first_processed_at,
+        )
+
     def test_success_page_requires_session_id(self):
         response = self.client.get(
             reverse("booking_success")
