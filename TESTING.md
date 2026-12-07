@@ -540,7 +540,7 @@ A `.python-version` file was added to the project root specifying Python 3.12. A
 
 Automated tests were implemented using Django's built-in testing framework to verify core application functionality, form validation, user permissions, membership restrictions, booking management, and Stripe payment and refund handling.
 
-The application includes **34 automated tests**, organised into nine test classes across the `bookings`, `memberships`, and `repose` apps.
+The application includes **51 automated tests**, organised into nine test classes across the `bookings`, `memberships`, and `repose` apps.
 
 Django's `TestCase` and test client were used to simulate user interactions and verify database changes. Stripe API responses and webhook events were mocked where appropriate, allowing payment-related functionality to be tested without processing real transactions.
 
@@ -551,17 +551,21 @@ Django's `TestCase` and test client were used to simulate user interactions and 
 | `BookingCancellationTests` | 8 | Pass |
 | `BookingRescheduleTests` | 6 | Pass |
 | `BookingCreationValidationTests` | 4 | Pass |
-| `BookingCreationTests` | 2 | Pass |
-| `BookingPaymentTests` | 5 | Pass |
+| `BookingCreationTests` | 7 | Pass |
+| `BookingPaymentTests` | 11 | Pass |
 | `MembershipSecurityTests` | 3 | Pass |
 | `MembershipDiscountTests` | 2 | Pass |
+| `MembershipCheckoutTests` | 6 | Pass |
 | `RegistrationTests` | 2 | Pass |
 | `LoginTests` | 2 | Pass |
-| **Total** | **34** | **Pass** |
+| **Total** | **51** | **Pass** |
 
 ### Booking Creation and Validation Tests
 
 These tests verify that booking forms validate user input correctly, that bookings are created with the appropriate initial payment status, and that authenticated users cannot reuse another user's pending booking.
+
+Additional tests verify that Stripe Checkout sessions are recorded correctly, changed booking details result in a new pending booking, and previous Checkout sessions are handled safely before initiating another payment.
+
 
 | Test | Description | Result |
 |---|---|---|
@@ -569,8 +573,13 @@ These tests verify that booking forms validate user input correctly, that bookin
 | Invalid booking time | Verifies that booking times outside the permitted time slots are rejected. | Pass |
 | Past date validation | Verifies that users cannot create bookings for dates in the past. | Pass |
 | Maximum guest limit | Verifies that bookings exceeding the permitted number of guests are rejected. | Pass |
-| Successful booking creation | Verifies that a new booking is created with the correct user, date, time, and `pending` payment status before checkout. | Pass |
+| Successful booking creation | Verifies that a booking is created with the correct details and `pending` payment status, and that its Stripe Checkout session, expected amount, and currency are recorded. | Pass |
 | Pending booking ownership | Verifies that an authenticated user cannot reuse another user's pending booking through a manipulated session reference. | Pass |
+| Changed booking details | Verifies that changing booking details creates a new pending booking instead of incorrectly reusing an existing one. | Pass |
+| Previous open Checkout session | Verifies that a previous open Stripe Checkout session is expired before a new Checkout session is created. | Pass |
+| Completed Checkout session | Verifies that a completed Checkout session prevents the creation of another payment session for the same pending booking. | Pass |
+| Stripe API failure | Verifies that a Stripe API error prevents another Checkout session from being created when a previous session cannot be verified. | Pass |
+| Unknown Checkout status | Verifies that an unexpected Stripe Checkout status blocks further payment processing. | Pass |
 
 **Test classes:** `BookingCreationValidationTests` and `BookingCreationTests`
 
@@ -631,15 +640,23 @@ These tests verify booking cancellation functionality, user permissions, Stripe 
 
 ### Stripe Payment Tests
 
-These tests verify that bookings are only marked as paid after Stripe confirms a successful payment. They also test the handling of missing or invalid Checkout sessions and payment confirmation through Stripe webhooks.
+These tests verify that bookings are only marked as paid after a successful Stripe payment has been verified against the stored Checkout session.
+
+The tests cover payment status, Checkout session identification, expected amount, currency, PaymentIntent references, webhook processing, duplicate payment confirmations, and protection against reactivating cancelled bookings.
 
 | Test | Description | Result |
 |---|---|---|
 | Unpaid checkout | Verifies that an unpaid Checkout session does not confirm the booking or change its payment status. | Pass |
-| Successful payment | Verifies that a paid Checkout session updates the booking status to `paid` and stores the Stripe PaymentIntent ID. | Pass |
+| Successful payment | Verifies that a valid paid Checkout session updates the booking status to `paid` and stores the Stripe PaymentIntent ID. | Pass |
 | Missing session ID | Verifies that accessing the payment success page without a Checkout session ID redirects the user without confirming payment. | Pass |
 | Invalid Checkout session | Verifies that an invalid Stripe Checkout session is rejected without changing the booking's payment status. | Pass |
-| Payment webhook | Verifies that a simulated successful Stripe webhook updates the referenced booking to `paid` and saves the PaymentIntent ID. | Pass |
+| Payment webhook | Verifies that a simulated successful Stripe webhook confirms the correct booking and saves the PaymentIntent ID. | Pass |
+| Cancelled booking protection | Verifies that a paid Checkout session cannot reactivate a previously cancelled booking. | Pass |
+| Cancelled booking webhook protection | Verifies that a Stripe webhook cannot reactivate a previously cancelled booking. | Pass |
+| Incorrect payment amount | Verifies that a Checkout session with an amount different from the expected booking total is rejected. | Pass |
+| Incorrect currency | Verifies that a Checkout session using an unexpected currency is rejected. | Pass |
+| Unknown Checkout session | Verifies that a Checkout session not registered in the database cannot confirm a booking. | Pass |
+| Duplicate payment confirmation | Verifies that repeated confirmation of the same payment does not process the booking again or update its original processing timestamp. | Pass |
 
 **Test class:** `BookingPaymentTests`
 
@@ -682,6 +699,29 @@ These tests verify that the membership discount is calculated correctly and that
 
 <p align="center">
 <img src="documentation/testing/testing-membership-2-result.png" alt="Membership discount test results" width="400">
+</p>
+
+### Membership Checkout Tests
+
+These tests verify that Stripe Checkout sessions for annual memberships are recorded correctly and that membership activation only occurs after the payment has been verified.
+
+The tests cover the expected payment amount, currency, user ownership, successful membership activation, and protection against duplicate payment processing.
+
+| Test | Description | Result |
+|---|---|---|
+| Membership Checkout creation | Verifies that a membership Checkout session is created with the correct user, expected payment amount, currency, and Stripe session ID. | Pass |
+| Successful membership payment | Verifies that a valid paid Checkout session activates the correct membership and records the payment processing timestamp. | Pass |
+| Duplicate membership payment | Verifies that repeated confirmation of the same payment does not activate or update the membership again. | Pass |
+| Incorrect payment amount | Verifies that a membership payment with an incorrect amount is rejected without activating the membership. | Pass |
+| Incorrect currency | Verifies that a membership payment using an unexpected currency is rejected. | Pass |
+| Incorrect user | Verifies that a Checkout session containing a user ID that does not match the stored Checkout record cannot activate a membership. | Pass |
+
+**Test class:** `MembershipCheckoutTests`
+
+**Test Results:**
+
+<p align="center">
+<img src="documentation/testing/testing-membership-checkout-result.png" alt="Membership Checkout test results" width="400">
 </p>
 
 ### User Registration Tests
@@ -736,9 +776,9 @@ Django automatically creates a separate test database, executes the selected tes
 
 ### Test Results
 
-All 34 automated tests have passed when executed in their respective test classes.
+All 51 automated tests have passed when executed together using Django's test runner.
 
-The tests cover key validation rules, authenticated user permissions, booking CRUD functionality, membership restrictions, and payment-related database updates.
+The test suite covers form validation, user authentication and permissions, booking CRUD functionality, membership restrictions and discounts, Stripe Checkout verification, payment processing, refund handling, and protection against duplicate or invalid payment confirmations.
 
 **Full Test Suite Results:**
 
