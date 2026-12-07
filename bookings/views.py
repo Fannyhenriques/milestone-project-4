@@ -212,6 +212,15 @@ def booking_review(request):
                 id=pending_booking_id,
                 payment_status="pending",
                 user=request.user if request.user.is_authenticated else None,
+                booking_type=step_one["booking_type"],
+                treatment=treatment,
+                package=package,
+                number_of_guests=step_two["number_of_guests"],
+                booking_date=date.fromisoformat(step_two["booking_date"]),
+                booking_time=time.fromisoformat(step_two["booking_time"]),
+                guest_first_name=step_three["guest_first_name"],
+                guest_last_name=step_three["guest_last_name"],
+                guest_email=step_three["guest_email"],
             ).first()
 
         if not booking:

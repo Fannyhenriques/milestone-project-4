@@ -953,6 +953,66 @@ class BookingCreationTests(TestCase):
         self.assertIsNone(checkout_record.processed_at)
 
     @patch("bookings.views.stripe.checkout.Session.create")
+    def test_changed_booking_creates_new_pending_booking(
+        self, mock_checkout
+    ):
+        self.prepare_booking()
+
+        old_booking = Booking.objects.create(
+            user=self.user,
+            booking_type="spa",
+            payment_status="pending",
+            number_of_guests=1,
+            guest_first_name="Test",
+            guest_last_name="User",
+            guest_email="test@example.com",
+            booking_date=self.booking_date,
+            booking_time=time(13, 0),
+        )
+
+        new_date = self.booking_date + timedelta(days=1)
+
+        session = self.client.session
+        session["pending_booking_id"] = old_booking.id
+        session["booking_step_two"]["booking_date"] = (
+            new_date.isoformat()
+        )
+        session.save()
+
+        mock_checkout.return_value = SimpleNamespace(
+            id="cs_test_changed_booking",
+            url="https://checkout.stripe.com/test-session",
+        )
+
+        response = self.client.post(self.review_url)
+
+        self.assertEqual(response.status_code, 302)
+
+        new_booking = Booking.objects.get(
+            user=self.user,
+            booking_date=new_date,
+        )
+
+        self.assertNotEqual(new_booking.id, old_booking.id)
+        self.assertEqual(new_booking.payment_status, "pending")
+
+        old_booking.refresh_from_db()
+        self.assertEqual(old_booking.booking_date, self.booking_date)
+
+        mock_checkout.assert_called_once()
+
+        checkout_data = mock_checkout.call_args.kwargs
+        self.assertEqual(
+            checkout_data["client_reference_id"],
+            str(new_booking.id),
+        )
+
+        checkout_record = BookingCheckoutSession.objects.get(
+            stripe_session_id="cs_test_changed_booking"
+        )
+        self.assertEqual(checkout_record.booking, new_booking)
+
+    @patch("bookings.views.stripe.checkout.Session.create")
     def test_cannot_reuse_another_users_pending_booking(
         self, mock_checkout
     ):
