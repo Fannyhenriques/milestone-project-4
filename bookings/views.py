@@ -22,7 +22,7 @@ from .forms import (
     BookingGuestForm,
     BookingRescheduleForm
 )
-from .models import Booking, CancellationRecord
+from .models import Booking, BookingCheckoutSession, CancellationRecord
 
 logger = logging.getLogger(__name__)
 
@@ -252,6 +252,14 @@ def booking_review(request):
             cancel_url=request.build_absolute_uri(
                 "/book/cancelled/"
             ),
+        )
+
+        BookingCheckoutSession.objects.create(
+            booking=booking,
+            original_booking_id=booking.id,
+            stripe_session_id=checkout_session.id,
+            expected_amount=int(unit_price * 100) * quantity,
+            currency="gbp",
         )
 
         return redirect(checkout_session.url, code=303)

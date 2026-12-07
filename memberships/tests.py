@@ -145,7 +145,8 @@ class MembershipDiscountTests(TestCase):
         )
 
         mock_checkout.return_value = SimpleNamespace(
-            url="https://checkout.stripe.com/test-session"
+            id="cs_test_booking",
+            url="https://checkout.stripe.com/test-session",
         )
 
         self.client.post(reverse("booking_review"))
@@ -178,7 +179,8 @@ class MembershipDiscountTests(TestCase):
         )
 
         mock_checkout.return_value = SimpleNamespace(
-            url="https://checkout.stripe.com/test-session"
+            id="cs_test_booking",
+            url="https://checkout.stripe.com/test-session",
         )
 
         self.client.post(

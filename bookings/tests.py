@@ -12,7 +12,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Booking, CancellationRecord
+from .models import Booking, BookingCheckoutSession, CancellationRecord
 
 
 class BookingCancellationTests(TestCase):
@@ -768,7 +768,8 @@ class BookingCreationTests(TestCase):
         self.prepare_booking()
 
         mock_checkout.return_value = SimpleNamespace(
-            url="https://checkout.stripe.com/test-session"
+            id="cs_test_booking",
+            url="https://checkout.stripe.com/test-session",
         )
 
         response = self.client.post(self.review_url)
@@ -789,6 +790,19 @@ class BookingCreationTests(TestCase):
             checkout_data["client_reference_id"],
             str(booking.id),
         )
+
+        checkout_record = BookingCheckoutSession.objects.get(
+            stripe_session_id="cs_test_booking"
+        )
+
+        self.assertEqual(checkout_record.booking, booking)
+        self.assertEqual(
+            checkout_record.original_booking_id,
+            booking.id,
+        )
+        self.assertEqual(checkout_record.expected_amount, 4900)
+        self.assertEqual(checkout_record.currency, "gbp")
+        self.assertIsNone(checkout_record.processed_at)
 
     @patch("bookings.views.stripe.checkout.Session.create")
     def test_cannot_reuse_another_users_pending_booking(
@@ -818,7 +832,8 @@ class BookingCreationTests(TestCase):
         session.save()
 
         mock_checkout.return_value = SimpleNamespace(
-            url="https://checkout.stripe.com/test-session"
+            id="cs_test_booking",
+            url="https://checkout.stripe.com/test-session",
         )
 
         response = self.client.post(self.review_url)
