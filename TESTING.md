@@ -212,7 +212,15 @@ The following manual tests cover the main user stories documented in README.md, 
 
 ## CRUD Testing
 
-Django Admin provides the administrative CRUD functionality for the application's relational data.
+The application provides CRUD functionality through both Django Admin and the customer-facing interface.
+
+Users can create bookings through the multi-step booking process. Authenticated users can also view, reschedule and cancel their own bookings directly from My Account.
+
+Booking cancellations retain relevant records for payment and refund history rather than permanently removing them from the database.
+
+### Admin CRUD
+
+Django Admin provides administrative CRUD functionality for treatments, packages, bookings and memberships. These operations were tested using temporary records to verify that data could be created, retrieved, updated and deleted successfully.
 
 ### Treatment CRUD
 
@@ -221,7 +229,7 @@ Django Admin provides the administrative CRUD functionality for the application'
 | Create | Add a new Treatment through Django Admin | New treatment is saved and can appear on the Treatments page when active | Pass |
 | Read | Open the Treatment list/detail in Admin | Existing treatment information is displayed | Pass |
 | Update | Change treatment details | Updated information is saved and reflected on the website | Pass |
-| Delete | Delete a test treatment | Treatment record is removed | Not tested |
+| Delete | Delete a test treatment through Django Admin | Treatment record is removed | Pass |
 
 ### Package CRUD
 
@@ -230,7 +238,7 @@ Django Admin provides the administrative CRUD functionality for the application'
 | Create | Add a new Package through Django Admin | New package is saved and can appear on the Packages page when active | Pass |
 | Read | Open Package records | Existing package data is displayed | Pass |
 | Update | Change package details or inclusions | Changes are saved and reflected on the website | Pass |
-| Delete | Delete a test package | Package record is removed | Not tested |
+| Delete | Delete a test package | Package record is removed | Pass |
 
 ### Booking CRUD
 
@@ -238,8 +246,8 @@ Django Admin provides the administrative CRUD functionality for the application'
 |---|---|---|---|
 | Create | Create a booking through the customer booking flow | Booking record is created | Pass |
 | Read | View booking through My Account/Admin | Booking data is displayed | Pass |
-| Update | Update a booking record through Django Admin | Changes are saved | Not tested |
-| Delete | Delete a test booking through Django Admin | Booking record is removed | Not tested |
+| Update | Update a booking record through Django Admin | Changes are saved | Pass |
+| Delete | Delete a test booking through Django Admin | Booking record is removed | Pass |
 
 ### Membership CRUD
 
@@ -247,10 +255,75 @@ Django Admin provides the administrative CRUD functionality for the application'
 |---|---|---|---|
 | Create | Complete a successful membership payment or create a test record in Admin | Membership record is created | Pass |
 | Read | Open membership through My Account/Admin | Membership information is displayed | Pass |
-| Update | Update test membership data through Admin | Changes are saved | Not tested |
-| Delete | Delete a test membership record through Admin | Membership record is removed | Not tested |
+| Update | Update test membership data through Admin | Changes are saved | Pass |
+| Delete | Delete a test membership record through Admin | Membership record is removed | Pass |
 
-Some additional CRUD test scenarios were identified but could not be completed before submission. These are marked as "Not tested" in the tables above.
+
+### User CRUD
+
+The customer-facing interface allows users to create bookings and authenticated users to view and manage their own bookings.
+
+The following tests verify booking creation, retrieval, rescheduling and cancellation, including form validation, authentication and ownership restrictions.
+
+#### Create & Read – Booking
+
+| Test | Action | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| Create booking | Complete the booking process with valid details | A booking record is created successfully | Worked as expected | Pass |
+| Read upcoming booking | Open My Account after a successful booking payment | The booking appears under Upcoming Bookings | Worked as expected | Pass |
+| Read previous booking | Open My Account with a past booking | The booking appears under Previous Bookings | Worked as expected | Pass |
+| Booking ownership | Log in with another user account | Another user's bookings are not displayed | Worked as expected | Pass |
+
+**Test Evidence:**
+
+| Upcoming Bookings | Previous Bookings |
+|:---:|:---:|
+| <a href="documentation/testing/account-upcoming-bookings.png"><img src="documentation/testing/account-upcoming-bookings.png" alt="Upcoming bookings displayed in My Account" width="320"></a> | <a href="documentation/testing/account-previous-bookings.png"><img src="documentation/testing/account-previous-bookings.png" alt="Previous bookings displayed in My Account" width="550"></a> |
+
+
+#### Update – Booking Rescheduling
+
+| Test | Action | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| Open reschedule form | Select Reschedule for an eligible upcoming booking | The rescheduling form opens with the booking details | Worked as expected | Pass |
+| Successful rescheduling | Change the date and time to valid future values | Changes are saved and displayed in My Account | Worked as expected | Pass |
+| Past date validation | Attempt to reschedule to a past date | Validation prevents the update | Worked as expected | Pass |
+| Invalid time validation | Attempt to select an invalid booking time | Validation prevents the update | Worked as expected | Pass |
+| Past booking restriction | Check a previous booking and attempt to access its rescheduling URL directly | No Reschedule button is displayed, and direct URL access does not allow the booking to be modified | No Reschedule button was displayed; direct URL access returned HTTP 404 | Pass |
+| Authentication | Access the rescheduling URL while logged out | User is redirected to Login | Redirected to Login as expected | Pass |
+| Booking ownership | Attempt to reschedule another user's booking | Access is denied and the booking remains unchanged | Access denied; booking remained unchanged | Pass |
+
+
+**Test Evidence:**
+
+| Reschedule Booking Form | Successful Rescheduling |
+|:---:|:---:|
+| <a href="documentation/testing/crud-reschedule.png"><img src="documentation/testing/crud-reschedule.png" alt="Form for rescheduling an existing booking" width="450"></a> | <a href="documentation/testing/crud-reschedule-success.png"><img src="documentation/testing/crud-reschedule-success.png" alt="Django success message confirming the booking was rescheduled" width="450"></a> |
+
+#### Delete – Booking Cancellation
+
+Booking cancellation is implemented as a soft delete. Instead of permanently removing the booking from the database, its status is updated to `cancelled`. Relevant cancellation and payment information is retained for refund processing and historical records.
+
+
+| Test | Action | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| Open cancellation confirmation | Select Cancel for an eligible upcoming booking | A confirmation page displays the booking details | Worked as expected | Pass |
+| Cancel without confirming | Leave the confirmation page without submitting the cancellation | The booking remains unchanged | Worked as expected | Pass |
+| Final cancellation confirmation | Click the cancellation button on the confirmation page | An additional confirmation dialog appears before the cancellation is submitted | Confirmation dialog displayed as expected | Pass |
+| Successful cancellation | Accept the final confirmation dialog | Booking is cancelled and removed from Upcoming Bookings | Worked as expected | Pass |
+| Cancellation history | Open My Account after cancelling | The cancelled booking appears under Cancellations | Worked as expected | Pass |
+| Cancellation status | View the cancelled booking | The correct cancellation status is displayed | Worked as expected | Pass |
+| Booking ownership | Attempt to cancel another user's booking | Access is denied and the booking remains unchanged | Direct URL access returned HTTP 404; booking remained unchanged | Pass |
+| Authentication | Access booking cancellation while logged out | User is redirected to Login | Redirected to Login as expected | Pass |
+
+**Test Evidence:**
+
+| Cancellation Confirmation | Final Confirmation Dialog | Successful Cancellation | Cancellation History |
+|:---:|:---:|:---:|:---:|
+| <a href="documentation/testing/crud-cancel-confirmation.png"><img src="documentation/testing/crud-cancel-confirmation.png" alt="Confirmation page displaying booking details before cancellation" width="230"></a> | <a href="documentation/testing/cancel-dialog.png"><img src="documentation/testing/cancel-dialog.png" alt="Final confirmation dialog asking the user to confirm the booking cancellation" width="230"></a> | <a href="documentation/testing/crud-cancel-success.png"><img src="documentation/testing/crud-cancel-success.png" alt="Success message confirming the booking cancellation" width="230"></a> | <a href="documentation/testing/account-cancellations.png"><img src="documentation/testing/account-cancellations.png" alt="Cancelled booking and its status displayed in My Account" width="230"></a> |
+
+
+Refund processing and Stripe-related cancellation outcomes are documented separately under Stripe Payment Testing.
 
 ---
 
