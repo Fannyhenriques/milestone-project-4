@@ -341,13 +341,13 @@ Stripe is configured in **test mode**, so no real payments are processed.
 | Check database | Booking changes from `pending` to `paid` | Worked as expected | Pass |
 | Check My Account | Paid booking appears for authenticated user | Worked as expected | Pass |
 
-<p align="center">
-  <img
-    src="documentation/testing/stripe-success.png"
-    alt="Successful Stripe test payment for a Repose booking"
-    width="700"
-  >
-</p>
+
+**Test Evidence:**
+
+| Successful Booking Payment | Booking Payment Status in Django Admin |
+|:---:|:---:|
+| <a href="documentation/testing/stripe-success.png"><img src="documentation/testing/stripe-success.png" alt="Successful Stripe test payment confirmation in Repose" width="350"></a> | <a href="documentation/testing/stripe-booking-paid.png"><img src="documentation/testing/stripe-booking-paid.png" alt="Django Admin showing a booking with payment status Paid" width="350"></a> |
+
 
 ### Declined Card Payment
 
@@ -355,40 +355,65 @@ Stripe Checkout handles declined payments directly on the hosted payment page.
 
 | Test | Expected Result | Actual Result | Status |
 |---|---|---|---|
-| Submit Stripe test card that is declined | Stripe displays payment error without returning to Repose | Not tested | Not tested |
-| Retry payment | User can enter another payment method without restarting booking | Not tested | Not tested |
+| Submit Stripe test card that is declined | Stripe displays payment error without returning to Repose |Worked as expected | Pass |
+| Retry payment | User can enter another payment method without restarting booking | Worked as expected | Pass |
+
+
+**Test Evidence:**
+
+| Insufficient Funds | Generic Card Decline | Booking Remains Pending |
+|:---:|:---:|:---:|
+| <a href="documentation/testing/stripe-declined.png"><img src="documentation/testing/stripe-declined.png" alt="Stripe Checkout rejecting a payment due to insufficient funds" width="270"></a> | <a href="documentation/testing/stripe-declined-2.png"><img src="documentation/testing/stripe-declined-2.png" alt="Stripe Checkout rejecting a generic declined card payment" width="270"></a> | <a href="documentation/testing/stripe-pending-admin.png"><img src="documentation/testing/stripe-pending-admin.png" alt="Django Admin showing that the booking payment status remains pending after a declined payment" width="270"></a> |
+
 
 ### Cancelled Payment
 
 | Test | Expected Result | Actual Result | Status |
 |---|---|---|---|
 | Select cancel/return from Stripe Checkout | User returns to Repose cancellation flow | Worked as expected | Pass |
-| Check unfinished booking | Booking is not marked as successfully paid | Worked as expected | Pass |
+| Check unfinished booking in Django Admin | Booking remains `pending` and is not marked as `paid` | Booking remained `pending` | Pass |
+| Check unfinished booking in My Account | Unpaid booking is not displayed as a confirmed upcoming booking | Worked as expected | Pass |
+
+**Test Evidence:**
 
 <p align="center">
   <img
     src="documentation/testing/stripe-cancel.png"
     alt="Cancelled Stripe test payment for a Repose booking"
-    width="700"
+    width="400"
   >
 </p>
 
+
 ### Expired Checkout Session
 
-| Test | Expected Result | Actual Result | Status |
-|---|---|---|---|
-| Allow pending Checkout Session to expire | Stripe sends `checkout.session.expired` webhook | Verified during development | Pass |
-| Check related booking | Pending booking becomes `cancelled` | Verified during development | Pass |
-| Already-paid booking receives unrelated event | Paid status is not incorrectly overwritten | Not tested | Not tested |
+Expired Stripe Checkout sessions do not automatically cancel their associated bookings. Unpaid bookings retain their `pending` status in the database, while Stripe marks the Checkout session as `expired`.
+
+The following results were verified by retrieving an existing Checkout session through the Stripe API and checking its associated booking in the local database.
+
+| Test | Action | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| Expired Checkout Session | Retrieve a previously expired Checkout session | Stripe session status is `expired` | `expired` confirmed through Stripe API | Pass |
+| Payment status after expiration | Check payment status of expired Checkout session | Payment remains `unpaid` | Stripe returned `unpaid` | Pass |
+| Booking status after expiration | Check the associated booking in Django | Booking remains `pending` | Django returned `pending` | Pass |
+
 
 ### Stripe Webhook
 
 | Test | Expected Result | Actual Result | Status |
 |---|---|---|---|
 | `checkout.session.completed` received | Related booking or membership is processed | Worked as expected | Pass |
-| `checkout.session.expired` received | Pending booking is marked cancelled | Worked as expected | Pass |
+| `checkout.session.expired` delivery | Stripe sends the event to the configured webhook endpoint | Successfully delivered to Heroku with HTTP 200 on 8 December 2026 | Pass |
 | Valid webhook signature | Event is accepted | Worked as expected | Pass |
-| Invalid webhook signature | Request is rejected | Not tested | Not tested |
+| Invalid webhook signature | Request with an invalid Stripe signature is rejected with HTTP 400 | HTTP 400 returned; invalid webhook rejected | Pass |
+
+
+**Test Evidence:**
+
+| Expired Checkout Webhook | Invalid Webhook Signature |
+|:---:|:---:|
+| <a href="documentation/testing/stripe-webhook-expired.png"><img src="documentation/testing/stripe-webhook-expired.png" alt="Stripe Dashboard showing successful delivery of checkout.session.expired with HTTP 200" width="320"></a> | <a href="documentation/testing/stripe-webhook-invalid.png"><img src="documentation/testing/stripe-webhook-invalid.png" alt="Terminal showing HTTP 400 Bad Request for an invalid webhook signature" width="320"></a> |
+
 
 ### Membership Payment
 
@@ -400,13 +425,49 @@ Stripe Checkout handles declined payments directly on the hosted payment page.
 | Check Membership record | Membership is linked to correct authenticated user | Worked as expected | Pass |
 | Check membership validity | Start and end dates are stored | Worked as expected | Pass |
 
+**Test Evidence:**
+
 <p align="center">
   <img
     src="documentation/testing/membership.png"
     alt="Repose membership payment and account information"
-    width="700"
+    width="400"
   >
 </p>
+
+
+### Stripe Refund Testing
+
+The following tests verify that cancelling a paid booking correctly updates the booking and processes the refund through Stripe in test mode.
+
+| Test | Action | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| Cancel paid booking | Cancel an eligible upcoming booking that has been paid through Stripe | Cancellation succeeds and the booking is removed from Upcoming Bookings | Worked as expected | Pass |
+| Booking status after cancellation | Check the cancelled booking in Django Admin | Booking status changes to `cancelled` | Booking status confirmed as `cancelled` | Pass |
+| Stripe refund | Find the original payment in Stripe Dashboard after cancellation | A refund is recorded for the cancelled booking | Refund confirmed in Stripe Dashboard | Pass |
+| Refund amount | Inspect the refund details in Stripe Dashboard | The refunded amount matches the application's refund rules | Refunded amount matched the booking amount in Django Admin | Pass |
+| Cancellation history | Open My Account after cancelling the paid booking | The cancelled booking appears under Cancellations | Worked as expected | Pass |
+| Refund completed successfully | Initiate a refund and verify its final status | Refund is initiated and subsequently marked as successful | Refund completed successfully and the status was updated in My Account | Pass |
+| Refund failure handling | Initiate a refund that cannot be completed | Refund failure is handled and the booking displays the appropriate refund status | Refund failure was handled and the status was displayed in My Account | Pass |
+
+
+**Test Evidence:**
+
+| Cancellation History | Cancelled Booking in Django Admin | Booking Amount in Django Admin |
+|:---:|:---:|:---:|
+| <a href="documentation/testing/refund-account-cancelled.png"><img src="documentation/testing/refund-account-cancelled.png" alt="Cancelled paid booking displayed in My Account under Cancellations" width="290"></a> | <a href="documentation/testing/refund-admin-cancelled.png"><img src="documentation/testing/refund-admin-cancelled.png" alt="Django Admin showing the booking status as cancelled" width="290"></a> | <a href="documentation/testing/refund-admin-amount.png"><img src="documentation/testing/refund-admin-amount.png" alt="Original booking amount recorded in Django Admin" width="290"></a> |
+
+| Refund Created and Updated | Refund Succeeded |
+|:---:|:---:|
+| <a href="documentation/testing/stripe-refund-created.png"><img src="documentation/testing/stripe-refund-created.png" alt="Stripe Dashboard showing refund.created and refund.updated events with the refunded amount" width="550"></a> | <a href="documentation/testing/stripe-refund-succeeded.png"><img src="documentation/testing/stripe-refund-succeeded.png" alt="Stripe refund log confirming that the refund status is succeeded" width="400"></a> |
+
+
+**Refund Status Evidence:**
+
+| Refund Processed | Refund Succeeded | Refund Failed |
+|:---:|:---:|:---:|
+| <a href="documentation/testing/refund-account-process.png"><img src="documentation/testing/refund-account-process.png" alt="My Account displaying the initial refund status" width="290"></a> | <a href="documentation/testing/refund-account-success.png"><img src="documentation/testing/refund-account-success.png" alt="The same booking displaying the updated successful refund status in My Account" width="290"></a> | <a href="documentation/testing/refund-account-failed.png"><img src="documentation/testing/refund-account-failed.png" alt="My Account displaying a failed refund status" width="290"></a> |
+
 
 ---
 
