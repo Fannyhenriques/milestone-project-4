@@ -473,19 +473,29 @@ The following tests verify that cancelling a paid booking correctly updates the 
 
 ## Responsive Design Testing
 
-Repose was developed using a mobile-first approach and tested using Chrome Developer Tools / Inspector at multiple viewport widths. Testing focuses on navigation, image scaling, service cards, forms, buttons and avoiding horizontal scrolling.
+Repose was developed using a mobile-first approach and tested using Chrome Developer Tools / Inspector at multiple viewport widths.
 
-| Width | Device category | Expected behaviour | Status |
-|---:|---|---|---|
-| 320px | Small mobile | Content fits without unwanted horizontal scrolling | Not tested |
-| 375px | Mobile | Hamburger navigation, cards and forms remain usable | Not tested |
-| 768px | Tablet | Cards, typography and spacing adapt correctly | Not tested |
-| 1024px | Tablet / small desktop | Navigation and grid layouts remain usable | Not tested |
-| 1440px | Desktop | Full navigation and content remain centred and readable | Not tested |
+Testing focused on navigation, image scaling, service cards, forms, buttons, layout adaptation and ensuring that no unwanted horizontal scrolling occurs.
 
-The individual viewport test cases above have not been documented as completed. Responsive design was considered throughout development, but these specific checks remain outstanding.
+| Width | Device Category | Expected Behaviour | Actual Result | Status |
+|---:|---|---|---|---|
+| 320px | Small mobile | Content fits without unwanted horizontal scrolling | Worked as expected | Pass |
+| 375px | Mobile | Hamburger navigation, cards and forms remain usable | Worked as expected | Pass |
+| 768px | Tablet | Cards, typography and spacing adapt correctly | Worked as expected | Pass |
+| 1024px | Tablet / small desktop | Navigation and grid layouts remain usable | Worked as expected | Pass |
+| 1440px | Desktop | Full navigation and content remain centred and readable | Worked as expected | Pass |
+
+All viewport sizes listed above were tested using Chrome Developer Tools. Responsive behaviour was verified during development and checked again during final testing.
+
+
+**Test Evidence:**
+
+| Mobile – 375px | Tablet – 768px | Desktop – 1440px |
+|:---:|:---:|:---:|
+| <a href="documentation/testing/responsive-mobile.png"><img src="documentation/testing/responsive-mobile.png" alt="Repose homepage at 375px mobile viewport" width="200"></a> | <a href="documentation/testing/responsive-tablet.png"><img src="documentation/testing/responsive-tablet.png" alt="Repose homepage at 768px tablet viewport" width="250"></a> | <a href="documentation/testing/responsive-desktop.png"><img src="documentation/testing/responsive-desktop.png" alt="Repose homepage at 1440px desktop viewport" width="350"></a> |
 
 ---
+
 
 ## Browser Compatibility
 
