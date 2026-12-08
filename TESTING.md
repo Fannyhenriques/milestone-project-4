@@ -602,34 +602,52 @@ JavaScript files were validated using [JSHint](https://jshint.com/) with ES6 ena
 
 ### Python Validation
 
-Python files were validated using the [CI Python Linter](https://pep8ci.herokuapp.com/) to check compliance with PEP 8 coding standards. Minor spacing issues were corrected during validation.
+Python files were manually validated using the Code Institute Python Linter to check compliance with PEP 8 standards.
+Any identified issues, including line length and indentation errors, were corrected and the affected files were revalidated.
 
-| File | Result |
+| Application | Files Validated | Result |
+|---|---|---|
+| bookings | admin.py, apps.py, forms.py, models.py, payments.py, tests.py, views.py | Pass |
+| config | settings.py, urls.py, wsgi.py | Pass |
+| repose | apps.py, forms.py, urls.py, views.py, webhooks.py | Pass |
+| memberships | admin.py, apps.py, models.py, payments.py, tests.py, views.py | Pass |
+| services | admin.py, apps.py, models.py, views.py | Pass |
+
+All 25 validated Python files passed the Code Institute Python Linter checks after corrections.
+
+#### Python Validation Evidence
+
+The following screenshots provide examples of successful PEP 8 validation using the Code Institute Python Linter. Click on an image to view it in full size.
+
+| File | Validation Screenshot |
 |---|---|
-| `repose/views.py` | Pass |
-| `repose/forms.py` | Pass |
-| `repose/urls.py` | Pass |
-| `bookings/models.py` | Pass |
-| `bookings/forms.py` | Pass |
-| `services/models.py` | Pass |
+| `repose/forms.py` | <a href="documentation/testing/linter-repose-forms.png"><img src="documentation/testing/linter-repose-forms.png" alt="Repose forms Python validation" width="180"></a> |
+| `repose/webhooks.py` | <a href="documentation/testing/linter-repose-webooks.png"><img src="documentation/testing/linter-repose-webooks.png" alt="Webhooks Python validation" width="180"></a> |
+| `memberships/tests.py` | <a href="documentation/testing/linter-membership-test.png"><img src="documentation/testing/linter-membership-test.png" alt="Membership tests Python validation" width="180"></a> |
+| `memberships/payments.py` | <a href="documentation/testing/linter-membership-payments.png"><img src="documentation/testing/linter-membership-payments.png" alt="Membership payments Python validation" width="180"></a> |
+| `bookings/forms.py` | <a href="documentation/testing/linter-booking-forms.png"><img src="documentation/testing/linter-booking-forms.png" alt="Booking forms Python validation" width="180"></a> |
+| `bookings/tests.py` | <a href="documentation/testing/linter-booking-test.png"><img src="documentation/testing/linter-booking-test.png" alt="Booking tests Python validation" width="180"></a> |
 
-The following screenshots show examples of the Python validation results.
 
-<p align="center">
-  <img
-    src="documentation/testing/py-validator-models.png"
-    alt="Python validation results for model files"
-    width="700"
-  >
-</p>
+#### Additional Validation with Flake8
 
-<p align="center">
-  <img
-    src="documentation/testing/py-validator-view.png"
-    alt="Python validation results for view files"
-    width="700"
-  >
-</p>
+In addition to the manual validation performed using the Code Institute
+Python Linter, the project was checked using Flake8 to ensure consistent
+PEP 8 compliance across the Python codebase.
+
+The following command was executed from the project's root directory:
+
+```bash
+python -m flake8 . --max-line-length=79 --exclude=.git,.venv,venv,env,__pycache__,migrations
+```
+
+**Result: Pass**
+
+Flake8 completed without reporting any errors or warnings. This confirms
+that all included Python files passed the configured linting checks.
+
+Django-generated migration files and virtual environment directories
+were excluded from this validation.
 
 ---
 
@@ -737,7 +755,7 @@ A `.python-version` file was added to the project root specifying Python 3.12. A
 
 Automated tests were implemented using Django's built-in testing framework to verify core application functionality, form validation, user permissions, membership restrictions, booking management, and Stripe payment and refund handling.
 
-The application includes **53 automated tests**, organised into nine test classes across the `bookings`, `memberships`, and `repose` apps.
+The application includes **53 automated tests**, organised into ten test classes across the `bookings`, `memberships`, and `repose` apps.
 
 Django's `TestCase` and test client were used to simulate user interactions and verify database changes. Stripe API responses and webhook events were mocked where appropriate, allowing payment-related functionality to be tested without processing real transactions.
 
