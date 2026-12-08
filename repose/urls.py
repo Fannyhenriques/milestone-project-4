@@ -38,7 +38,7 @@ urlpatterns = [
     ),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path(
-        "book/success/",
+         "book/success/",
          booking_views.booking_success,
          name="booking_success",
     ),
