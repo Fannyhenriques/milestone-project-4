@@ -2,7 +2,9 @@
 
 Repose Spa & Wellness was tested throughout development to verify functionality, validation, responsiveness, accessibility and payment behaviour.
 
-Testing was carried out both locally and on the deployed Heroku application. Particular attention was given to the multi-step booking process, membership functionality, authentication, Stripe Checkout and the administrative CRUD functionality provided through Django Admin.
+Testing was carried out both locally and on the deployed Heroku application. Particular attention was given to the multi-step booking process, membership functionality, authentication, Stripe Checkout, and CRUD functionality.
+
+The application also includes customer-facing booking management features, allowing authenticated users to reschedule and cancel their own bookings.
 
 The deployed website can be viewed here:
 
@@ -10,10 +12,13 @@ The deployed website can be viewed here:
 
 ---
 
+
 ## Table of Contents
 
 - [Manual Feature Testing](#manual-feature-testing)
 - [CRUD Testing](#crud-testing)
+  - [Admin CRUD](#admin-crud)
+  - [User CRUD](#user-crud)
 - [Stripe Payment Testing](#stripe-payment-testing)
 - [Responsive Design Testing](#responsive-design-testing)
 - [Browser Compatibility](#browser-compatibility)
@@ -22,6 +27,7 @@ The deployed website can be viewed here:
 - [Lighthouse Testing](#lighthouse-testing)
 - [Deployment Testing](#deployment-testing)
 - [Automated Testing](#automated-testing)
+
 
 ---
 
