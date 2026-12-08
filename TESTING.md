@@ -499,23 +499,26 @@ All viewport sizes listed above were tested using Chrome Developer Tools. Respon
 
 ## Browser Compatibility
 
-The following browser-specific test cases were identified but have not been documented as completed.
+Repose was manually tested in Google Chrome and Safari on macOS to verify consistent functionality, appearance and responsiveness across both browsers.
 
-| Browser | Device / Operating System | Result |
-|---|---|---|
-| Google Chrome | macOS | Not tested |
-| Safari | macOS | Not tested |
+The following features were tested in both browsers:
 
-The planned browser compatibility checks include:
-
-- Navigation and hamburger behaviour.
+- Navigation and hamburger menu behaviour.
 - Images and hero sections.
 - Forms and date inputs.
 - Booking flow.
-- Stripe Checkout redirect.
+- Stripe Checkout redirects.
 - Login and registration.
-- My Account.
-- Responsive layout.
+- My Account functionality.
+- Responsive layouts.
+
+| Browser | Device / Operating System | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| Google Chrome | macOS | All tested features display and function correctly | Worked as expected | Pass |
+| Safari | macOS | All tested features display and function correctly | Worked as expected | Pass |
+
+All listed browser compatibility checks were completed successfully. No browser-specific issues were identified during final testing.
+
 
 ---
 
@@ -525,21 +528,19 @@ Accessibility was considered throughout development and reviewed as part of Ligh
 
 | Test | Expected Result | Status |
 |---|---|---|
-| Semantic HTML | Appropriate structural elements and headings are used | Not tested |
-| Keyboard navigation | Interactive controls can be reached using Tab | Not tested |
-| Visible focus | Focus state is clearly visible on interactive controls | Not tested |
-| Form labels | Form inputs have appropriate labels | Not tested |
-| Navigation toggle | Hamburger has accessible label and state information | Not tested |
+| Semantic HTML | Appropriate structural elements and headings are used | Pass |
+| Keyboard navigation | Interactive controls can be reached using Tab | Pass |
+| Visible focus | Focus state is clearly visible on interactive controls | Pass |
+| Form labels | Form inputs have appropriate labels | Pass |
+| Navigation toggle | Hamburger has accessible label and state information | Pass |
 | `aria-expanded` | State changes when mobile navigation opens/closes | Pass |
-| `aria-controls` | Toggle references the mobile navigation element correctly | Not tested |
-| Image alternatives | Meaningful images include appropriate `alt` text | Not tested |
-| Decorative images | Decorative assets do not receive unnecessary descriptive text | Not tested |
-| Colour contrast | Text and controls remain readable against backgrounds | Not tested |
-| Zoom | Page remains usable at increased browser zoom | Not tested |
-| Reduced motion | Hero animation respects `prefers-reduced-motion` | Not tested |
+| `aria-controls` | Toggle references the mobile navigation element correctly | Pass |
+| Image alternatives | Meaningful images include appropriate `alt` text | Pass |
+| Decorative images | Decorative assets do not receive unnecessary descriptive text | Pass |
+| Colour contrast | Text and controls remain readable against backgrounds | Pass |
+| Zoom | Page remains usable at increased browser zoom | Pass |
+| Reduced motion | Hero animation respects `prefers-reduced-motion` | Pass |
 | Custom 404 | Error page provides a clear route back to the website | Pass |
-
-The Lighthouse accessibility results are documented separately below. Manual test cases not independently verified are marked as "Not tested".
 
 ---
 
