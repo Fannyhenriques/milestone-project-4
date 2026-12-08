@@ -61,6 +61,12 @@ The following manual tests cover the main user stories documented in README.md, 
 | Logged-out navigation | Visit while logged out | Login and Register options are displayed | Worked as expected | Pass |
 | Logged-in navigation | Log in successfully | My Account and Logout replace visitor account links | Worked as expected | Pass |
 
+**Test Evidence:**
+
+| Logged-out navigation | Logged-in navigation |
+|:---:|:---:|
+| <a href="documentation/testing/navigation-logged-out.png"><img src="documentation/testing/navigation-logged-out.png" alt="Navigation displayed for logged-out visitors" width="450"></a> | <a href="documentation/testing/navigation-logged-in.png"><img src="documentation/testing/navigation-logged-in.png" alt="Navigation displayed for authenticated users" width="450"></a> |
+
 ### Authentication
 
 | Feature | Test | Expected Result | Actual Result | Status |
@@ -75,6 +81,12 @@ The following manual tests cover the main user stories documented in README.md, 
 | Invalid login | Submit incorrect credentials | Login fails and validation feedback is displayed | Worked as expected | Pass |
 | Logout | Select **Logout** | Authenticated session ends | Worked as expected | Pass |
 | Membership registration redirect | Start membership purchase while logged out and register | User is returned to the membership process after registration | Worked as expected | Pass |
+
+**Test Evidence:**
+
+| Duplicate Email Validation | Invalid Login Credentials |
+|:---:|:---:|
+| <a href="documentation/testing/auth-duplicate-email.png"><img src="documentation/testing/auth-duplicate-email.png" alt="Registration form displaying duplicate email validation" width="450"></a> | <a href="documentation/testing/auth-invalid-login.png"><img src="documentation/testing/auth-invalid-login.png" alt="Login form displaying invalid credentials error" width="450"></a> |
 
 ### Booking Flow
 
@@ -94,6 +106,12 @@ The following manual tests cover the main user stories documented in README.md, 
 | Package without selecting package | Form prevents progression | Worked as expected | Pass |
 | Active member opens booking | Spa Access option is excluded because it is included in membership | Worked as expected | Pass |
 
+**Test Evidence:**
+
+| Required Treatment Selection |
+|:---:|
+| <a href="documentation/testing/booking-treatment-validation.png"><img src="documentation/testing/booking-treatment-validation.png" alt="Booking form validation when no treatment is selected" width="450"></a> |
+
 #### Booking Details
 
 | Test | Expected Result | Actual Result | Status |
@@ -109,6 +127,12 @@ The following manual tests cover the main user stories documented in README.md, 
 | Standard guest selection | Valid guest quantities can be selected | Worked as expected | Pass |
 | Repose for Two package | Only 2, 4 or 6 guests can be selected | Worked as expected | Pass |
 | Full date input | Clicking the date field opens the browser date picker where supported | Worked as expected | Pass |
+
+**Test Evidence:**
+
+| Invalid Same-Day Booking Time |
+|:---:|
+| <a href="documentation/testing/booking-invalid-time.png"><img src="documentation/testing/booking-invalid-time.png" alt="Validation preventing a booking for a time that has already passed" width="450"></a> |
 
 #### Guest Details
 
@@ -133,6 +157,12 @@ The following manual tests cover the main user stories documented in README.md, 
 | Continue to payment | Stripe Checkout opens | Worked as expected | Pass |
 | Cancel before payment | User can return without completing payment | Worked as expected | Pass |
 
+**Test Evidence:**
+
+| Membership Discount Applied |
+|:---:|
+| <a href="documentation/testing/booking-member-discount.png"><img src="documentation/testing/booking-member-discount.png" alt="Booking review showing the 15 percent membership treatment discount" width="450"></a> |
+
 ### Membership Testing
 
 | Feature | Test | Expected Result | Actual Result | Status |
@@ -149,6 +179,12 @@ The following manual tests cover the main user stories documented in README.md, 
 | Member treatment discount | Book standalone treatment | 15% discount is applied | Worked as expected | Pass |
 | Member multi-guest treatment | Attempt to book multiple treatment guests | Booking is restricted to one guest | Worked as expected | Pass |
 | Member package | Book a spa package | Package remains at standard price | Worked as expected | Pass |
+
+**Test Evidence:**
+
+| Active Membership Details |
+|:---:|
+| <a href="documentation/testing/membership-account-status.png"><img src="documentation/testing/membership-account-status.png" alt="My Account displaying active membership status and validity dates" width="450"></a> |
 
 ### My Account
 
