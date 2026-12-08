@@ -346,7 +346,6 @@ def booking_success(request):
         if checkout_session.payment_status != "paid":
             return redirect("home")
 
-
         if checkout_session.payment_status == "paid":
             metadata = checkout_session.metadata.to_dict()
             payment_type = metadata.get("payment_type")
@@ -400,7 +399,7 @@ def reschedule_booking(request, booking_id):
 
         if form.is_valid():
             form.save()
-            
+
             messages.success(
                 request,
                 "Your booking has been successfully rescheduled."
@@ -540,7 +539,7 @@ def cancel_booking(request, booking_id):
         )
 
         return redirect("cancellation_success")
-    
+
     return render(
         request,
         "repose/booking_cancel_confirm.html",

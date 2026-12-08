@@ -104,7 +104,6 @@ class BookingCancellationTests(TestCase):
 
         mock_refund.assert_called_once()
 
-
     @patch("bookings.views.stripe.Refund.create")
     def test_successful_refund(self, mock_refund):
         self.client.force_login(self.user)
@@ -138,7 +137,6 @@ class BookingCancellationTests(TestCase):
         )
 
         mock_refund.assert_called_once()
-
 
     @patch("bookings.views.stripe.Refund.create")
     def test_pending_refund(self, mock_refund):
@@ -261,7 +259,6 @@ class BookingCancellationTests(TestCase):
 
         mock_refund.assert_called_once()
 
-    
     @patch("bookings.views.stripe.Refund.create")
     def test_refund_requires_action(self, mock_refund):
         self.client.force_login(self.user)
@@ -483,7 +480,6 @@ class BookingCreationValidationTests(TestCase):
         self.assertFalse(form.is_valid())
         self.assertIn("booking_time", form.errors)
 
-
     def test_cannot_book_past_date(self):
         form = BookingDetailsForm(
             data={
@@ -594,7 +590,6 @@ class BookingPaymentTests(TestCase):
 
         mock_retrieve.assert_called_once_with("cs_test_payment")
 
-
     @patch("bookings.views.stripe.checkout.Session.retrieve")
     def test_checkout_with_wrong_amount_is_rejected(
         self, mock_retrieve
@@ -621,7 +616,6 @@ class BookingPaymentTests(TestCase):
         self.assertIsNone(self.booking.stripe_payment_intent_id)
         self.assertIsNone(self.checkout_record.processed_at)
 
-
     @patch("bookings.views.stripe.checkout.Session.retrieve")
     def test_checkout_with_wrong_currency_is_rejected(
         self, mock_retrieve
@@ -647,7 +641,6 @@ class BookingPaymentTests(TestCase):
         self.assertEqual(self.booking.payment_status, "pending")
         self.assertIsNone(self.booking.stripe_payment_intent_id)
         self.assertIsNone(self.checkout_record.processed_at)
-
 
     @patch("bookings.views.stripe.checkout.Session.retrieve")
     def test_checkout_with_unknown_session_is_rejected(
@@ -678,7 +671,6 @@ class BookingPaymentTests(TestCase):
         self.assertIsNone(self.booking.stripe_payment_intent_id)
         self.assertIsNone(self.checkout_record.processed_at)
 
-
     @patch("bookings.views.stripe.checkout.Session.retrieve")
     def test_paid_checkout_is_processed_only_once(
         self, mock_retrieve
@@ -694,7 +686,6 @@ class BookingPaymentTests(TestCase):
 
         mock_retrieve.return_value = checkout_session
 
-        # First payment confirmation
         first_response = self.client.get(self.success_url)
 
         self.assertEqual(first_response.status_code, 200)
@@ -704,7 +695,6 @@ class BookingPaymentTests(TestCase):
 
         self.assertIsNotNone(first_processed_at)
 
-        # Repeat the same payment confirmation
         second_response = self.client.get(self.success_url)
 
         self.assertEqual(second_response.status_code, 200)

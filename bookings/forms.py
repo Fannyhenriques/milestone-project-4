@@ -55,7 +55,7 @@ class BookingForm(forms.ModelForm):
                 "package",
                 "Please select a package.",
             )
-        
+
         membership = None
 
         if self.user and self.user.is_authenticated:
@@ -70,7 +70,8 @@ class BookingForm(forms.ModelForm):
         ):
             self.add_error(
                 "booking_type",
-                "Spa access is included with your membership and does not require a booking.",
+                "Spa access is included with your membership"
+                "and does not require a booking.",
             )
 
         return cleaned_data
