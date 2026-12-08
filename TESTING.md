@@ -193,10 +193,20 @@ The following manual tests cover the main user stories documented in README.md, 
 | Access while logged out | Attempt to access My Account | User is redirected to Login | Worked as expected | Pass |
 | Access while logged in | Open My Account | Account page is displayed | Worked as expected | Pass |
 | Upcoming bookings | Create a paid future booking | Booking appears in upcoming bookings | Worked as expected | Pass |
-| Previous bookings | View a booking with a past date | Booking appears in previous bookings | Not tested | Not tested |
+| Previous bookings | View a booking with a past date | Booking appears in previous bookings | Worked as expected | Pass |
 | Today's booking | View a confirmed booking dated today | Booking remains in Upcoming Bookings | Worked as designed | Pass |
 | Membership status | Open as active member | Membership dates and status are displayed | Worked as expected | Pass |
 | No membership | Open as non-member | Membership CTA is displayed | Worked as expected | Pass |
+| Reschedule button | View an eligible upcoming booking | A Reschedule button is displayed for the booking | Worked as expected | Pass |
+| Cancel booking button | View an eligible upcoming booking | A Cancel button is displayed for the booking | Worked as expected | Pass |
+| Cancellations section | Open My Account after cancelling a booking | The cancelled booking is displayed in the Cancellations section | Worked as expected | Pass |
+| Cancelled booking status | View a cancelled booking in My Account | The cancellation status is displayed correctly | Worked as expected | Pass |
+
+**Test Evidence:**
+
+| Upcoming Bookings | Booking Cancellations |
+|:---:|:---:|
+| <a href="documentation/testing/account-upcoming-bookings.png"><img src="documentation/testing/account-upcoming-bookings.png" alt="Upcoming booking with Reschedule and Cancel buttons" width="400"></a> | <a href="documentation/testing/account-cancellations.png"><img src="documentation/testing/account-cancellations.png" alt="Cancelled bookings displaying their cancellation and refund status" width="400"></a> |
 
 ---
 
