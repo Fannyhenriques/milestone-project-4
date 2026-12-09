@@ -70,7 +70,7 @@ class BookingForm(forms.ModelForm):
         ):
             self.add_error(
                 "booking_type",
-                "Spa access is included with your membership"
+                "Spa access is included with your membership "
                 "and does not require a booking.",
             )
 
