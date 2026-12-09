@@ -365,7 +365,7 @@ If the user cancels the Checkout flow, a cancellation page explains that the pur
 <p align="center">
   <img
     src="documentation/testing/stripe-cancel.png"
-    alt="Repose payment success confirmation page"
+    alt="Repose payment cancellation page"
     width="500"
   >
 </p>
@@ -620,8 +620,7 @@ The final process separates booking into multiple stages so users are not presen
 
 ## Session Handling
 
-The first booking step captures the booking type and, where relevant, the selected Treatment or Package database ID.
-
+The first booking step captures the booking type and, where relevant, the selected Treatment or Package database ID. 
 After validation, only simple values are stored temporarily in the user's session rather than complete Django model objects. These values are then used to rebuild the booking information during later steps of the booking process.
 
 This keeps the multi-step flow organised while avoiding premature database records before enough booking information has been collected.
@@ -629,7 +628,6 @@ This keeps the multi-step flow organised while avoiding premature database recor
 ## Member Spa Access Rule
 
 Active Repose members receive complimentary spa access seven days a week as part of their annual membership.
-
 When an authenticated user enters the booking process, the application checks their membership status. If the user has an active membership, Spa Access is excluded from the available booking options, since this service is already included in their membership.
 
 This prevents members from unnecessarily purchasing spa access while keeping treatment and package bookings available.
@@ -645,7 +643,6 @@ A membership stores its start date, end date and active status. After successful
 ## Member Treatment Booking Rule
 
 The 15% standalone treatment discount is intended to be a personal membership benefit.
-
 To prevent a member from using their discount for several guests in one treatment booking, an active member is limited to one guest when booking a standalone treatment. Non-members can book treatments for multiple guests at the standard price.
 
 This rule is enforced in the backend booking logic rather than relying only on the displayed form choices.
@@ -655,7 +652,6 @@ This rule is enforced in the backend booking logic rather than relying only on t
 Packages can define how many guests are included in one package through the `guests_per_package` field.
 
 For example, Repose for Two represents one package for two guests. Valid booking quantities are therefore restricted to multiples of two: 2, 4 or 6 guests.
-
 This prevents a two-person package from being incorrectly booked for a single guest and ensures pricing can be calculated using the correct number of package units.
 
 ## Stripe Checkout & Webhooks
@@ -674,6 +670,28 @@ When a booking payment begins:
 Booking and membership Checkout Sessions are also recorded in the database with their Stripe Session ID, expected payment amount and currency. Before confirming a payment, the application verifies these details against the Stripe response. Processed sessions are tracked to prevent duplicate payment processing.
 
 Webhook requests are verified using the Stripe signing secret stored in an environment variable.
+
+<p align="center">
+  <img
+    src="documentation/testing/stripe-webhook-completed.png"
+    alt="Stripe Dashboard showing delivery of the completed Checkout webhook event"
+    width="500"
+  >
+</p>
+<p align="center">
+  <img
+    src="documentation/testing/stripe-webhook-expired-2.png"
+    alt="Stripe Dashboard showing an expired Checkout webhook event"
+    width="500"
+  >
+</p>
+<p align="center">
+  <img
+    src="documentation/testing/stripe-webhook-status.png"
+    alt="Stripe Dashboard showing webhook event delivery statuses"
+    width="500"
+  >
+</p>
 
 The webhook listens for:
 
@@ -707,12 +725,20 @@ Authenticated users can manage their own confirmed upcoming bookings through My 
 Booking rescheduling updates the existing Booking record rather than creating a new reservation. The application validates that the booking belongs to the authenticated user, has been paid for and has not yet started. The new date and time are also validated against the permitted booking slots.
 
 Booking cancellation follows a separate process. After the user confirms the cancellation, the original Booking record is deleted and a CancellationRecord is created to preserve the relevant booking details, Stripe payment reference and refund information.
-
 When a Stripe payment reference is available, the application submits a refund request using an idempotency key to reduce the risk of duplicate refund requests.
 
 Refund statuses are stored in the CancellationRecord model and can be updated through verified Stripe webhook events. This allows cancelled bookings to remain visible under Cancellations in My Account, even though the original Booking record has been removed.
 
 The account view also uses timezone-aware date and time comparisons to separate upcoming and previous bookings. Once a booking's start time has passed, it moves to Previous Bookings and is no longer presented with rescheduling or cancellation options.
+
+
+<p align="center">
+  <img
+    src="documentation/testing/stripe-refund-succeeded.png"
+    alt="Stripe refund log confirming a successful refund"
+    width="500"
+  >
+</p>
 
 
 ### Booking Rescheduling and Validation
@@ -722,7 +748,6 @@ Booking rescheduling is restricted to authenticated users and applies only to th
 The `BookingRescheduleForm` is linked to the existing Booking instance, allowing users to update the booking date and time without creating a new booking record or requiring another payment. The original service and number of guests remain unchanged.
 
 Available booking times are determined by the booking type and, where applicable, the selected package's time period.
-
 Django backend validation ensures that users cannot select past dates, past times on the current day or time slots that are not valid for the selected service.
 
 After successful validation, the existing Booking record is updated, the user is redirected to My Account and a Django success message confirms the changes.
@@ -732,11 +757,9 @@ After successful validation, the existing Booking record is updated, the user is
 A JavaScript confirmation dialog is displayed before submitting a booking cancellation. Selecting Cancel stops the submission, while selecting OK proceeds with the cancellation.
 
 Cancellation is restricted to authenticated users and applies only to their own paid bookings that have not yet started.
-
 Additional backend safeguards prevent repeated cancellation requests from creating duplicate refunds. The cancellation process uses a database transaction and row locking to protect the booking during cancellation.
 
 A separate CancellationRecord is created to preserve the cancellation and refund information before the original Booking record is deleted.
-
 Once a booking has been cancelled, subsequent requests to cancel the same booking return an HTTP 404 response because the original Booking record no longer exists.
 
 Stripe idempotency keys are also used to reduce the risk of duplicate refund requests.
