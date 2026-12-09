@@ -1107,7 +1107,7 @@ The model allows the application to verify successful membership payments agains
 
 ---
 
-## Testing
+# Testing
 
 Detailed testing documentation is available in
 
@@ -1115,12 +1115,15 @@ Detailed testing documentation is available in
 
 Testing includes:
 
-- Manual feature testing.
-- User-story testing.
+- Manual feature testing based on the user stories.
+- CRUD testing for administrators and registered users.
 - Authentication testing.
 - Booking validation testing.
+- Booking rescheduling and cancellation testing.
+- Booking ownership and permission testing.
 - Membership functionality testing.
 - Stripe Checkout and webhook testing.
+- Stripe refund and refund webhook testing.
 - Responsive testing.
 - Browser compatibility testing.
 - Accessibility testing.
@@ -1129,10 +1132,15 @@ Testing includes:
 - JavaScript validation.
 - Python linting.
 - Lighthouse testing.
+- Automated Django unit and integration testing.
+
+The project also includes 53 automated tests using Django's built-in testing framework. These cover booking creation and validation, rescheduling, cancellation, authentication, membership restrictions, payment verification, refund handling and protection against duplicate transactions.
+
+Stripe API responses and webhook events are mocked where appropriate during automated testing. Additional manual testing was performed using Stripe in test mode.
 
 ---
 
-## Bugs
+# Bugs
 
 ### Fixed Bugs
 
@@ -1146,12 +1154,13 @@ The following issues were identified and resolved during development.
 | Repose for Two could be selected for an invalid guest quantity | All packages originally shared the same 1-6 guest choices. | Added `guests_per_package` and generated valid guest choices in multiples of the package size. |
 | Booking could continue without a selected treatment or package | Selecting a booking type did not guarantee that the corresponding service had been selected. | Added custom `BookingForm.clean()` validation requiring the relevant service. |
 | Successful Stripe payment remained pending in Django | Stripe payment succeeded but the success flow did not initially update the related booking. | Added the Checkout Session ID to the success URL, retrieved the Stripe session and updated the booking after confirming `payment_status == "paid"`. |
-| Abandoned Stripe payments remained pending indefinitely | A booking was created before Stripe Checkout and could remain pending when the user closed the payment page. | Added `checkout.session.expired` webhook handling to mark still-pending bookings as cancelled. |
 | Stripe membership success raised an `AttributeError` | Stripe metadata was returned as a `StripeObject`, while the code attempted to use dictionary `.get()` access. | Converted Stripe metadata using `.to_dict()` and used Stripe-compatible access for other session values. |
 | Missing `{% endif %}` in `membership.html` | A conditional block was not closed correctly. | Added the missing template closing tag and verified the page rendered correctly. |
 | Heroku Django Admin returned a server error | Heroku initially deployed the project with Python 3.14.8, which caused compatibility problems in the project environment. | Added a root `.python-version` file specifying Python 3.12 and redeployed the application. |
 | Booking review buttons became vertically misaligned on wider screens | `.review-payment` inherited bottom padding, making its flex-item box taller than the neighbouring Cancel link when the action container switched to a row. | Removed `.review-payment` from the shared bottom-padding rule so both actions align correctly. |
 | 404 page appeared unstyled during local `DEBUG=False` testing | Local Django development server static-file behaviour differs when debug mode is disabled. | Verified the custom 404 page in the deployed Heroku environment where WhiteNoise serves static assets correctly. |
+| Started bookings remained under Upcoming Bookings | My Account initially separated upcoming and previous bookings using only the booking date. Bookings scheduled for earlier on the current day therefore continued to display Reschedule and Cancel buttons, even though the backend correctly rejected these actions with HTTP 404. | Updated the account view to compare both the booking date and start time using timezone-aware values and Django Q objects. Bookings are now displayed under Previous Bookings once their start time has passed, removing the unavailable actions from the interface. |
+
 
 ### Current Limitations
 
