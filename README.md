@@ -1419,11 +1419,17 @@ To create an independent copy of the repository:
 ### Development and Testing Tools
 
 - **Chrome Developer Tools / Inspector** - Used for debugging, responsive testing, layout inspection and checking browser behaviour.
-- [W3C HTML Validator](https://validator.w3.org/) - HTML validation.
+- **Chrome Canary** - Used for additional Lighthouse testing and performance comparisons.
+- [W3C HTML Validator](https://validator.w3.org/nu/) - HTML validation.
 - [W3C CSS Validator](https://jigsaw.w3.org/css-validator/) - CSS validation.
 - [JSHint](https://jshint.com/) - JavaScript validation and linting.
-- **Python linter** - Python code quality and style checks.
-- [Lighthouse](https://developer.chrome.com/docs/lighthouse/) - Performance, accessibility, best-practice and SEO testing.
+- **Code Institute Python Linter** - Python code validation against PEP 8 standards.
+- [Flake8](https://flake8.pycqa.org/) - Additional Python linting and style validation.
+- **Django Test Framework** - Automated unit and integration testing using Django's built-in test runner.
+- [Lighthouse](https://developer.chrome.com/docs/lighthouse/) - Performance, accessibility, best practices and SEO testing.
+- **Stripe Dashboard** - Testing payments, refunds and webhook event delivery.
+- **Stripe CLI** - Local webhook forwarding and Stripe integration testing.
+- **Django Admin** - Manual verification of booking, cancellation, membership and payment records.
 
 ### Content
 
