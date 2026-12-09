@@ -658,74 +658,32 @@ were excluded from this validation.
 
 ## Lighthouse Testing
 
-Lighthouse testing was performed on the deployed Heroku application using Google Chrome Developer Tools.
+Lighthouse was used to evaluate the performance, accessibility, best practices and SEO of the deployed application.
 
-The following categories were evaluated:
 
-- Performance
-- Accessibility
-- Best Practices
-- SEO
+| Page | Performance | Accessibility | Best Practices | SEO | Test Evidence |
+|---|---:|---:|---:|---:|---|
+| Home | 78 | 100 | 100 | 91 | <a href="documentation/testing/lighthouse-home.png"><img src="documentation/testing/lighthouse-home.png" alt="Lighthouse results for the Home page" width="200"></a> |
+| About | 99 | 100 | 100 | 100 | <a href="documentation/testing/lighthouse-about.png"><img src="documentation/testing/lighthouse-about.png" alt="Lighthouse results for the About page" width="200"></a> |
+| Treatments | 88 | 100 | 100 | 100 | <a href="documentation/testing/lighthouse-treatments.png"><img src="documentation/testing/lighthouse-treatments.png" alt="Lighthouse results for the Treatments page" width="200"></a> |
+| Packages | 82 | 100 | 100 | 100 | <a href="documentation/testing/lighthouse-packages.png"><img src="documentation/testing/lighthouse-packages.png" alt="Lighthouse results for the Packages page" width="200"></a> |
+| Login | 99 | 100 | 100 | 100 | <a href="documentation/testing/lighthouse-login.png"><img src="documentation/testing/lighthouse-login.png" alt="Lighthouse results for the Login page" width="200"></a> |
+| Registration | 99 | 100 | 100 | 100 | <a href="documentation/testing/lighthouse-register.png"><img src="documentation/testing/lighthouse-register.png" alt="Lighthouse results for the Registration page" width="200"></a> |
+| My Account | 99 | 100 | 100 | 100 | <a href="documentation/testing/lighthouse-account.png"><img src="documentation/testing/lighthouse-account.png" alt="Lighthouse results for the My Account page" width="200"></a> |
+| Booking | 98 | 100 | 100 | 100 | <a href="documentation/testing/lighthouse-book.png"><img src="documentation/testing/lighthouse-book.png" alt="Lighthouse results for the Booking page" width="200"></a> |
+| Booking Details | 99 | 100 | 100 | 100 | <a href="documentation/testing/lighthouse-book-details.png"><img src="documentation/testing/lighthouse-book-details.png" alt="Lighthouse results for Booking Details" width="200"></a> |
+| Guest Details | 100 | 100 | 100 | 100 | <a href="documentation/testing/lighthouse-book-guest.png"><img src="documentation/testing/lighthouse-book-guest.png" alt="Lighthouse results for Guest Details" width="200"></a> |
+| Booking Review | 99 | 100 | 100 | 100 | <a href="documentation/testing/lighthouse-book-review.png"><img src="documentation/testing/lighthouse-book-review.png" alt="Lighthouse results for Booking Review" width="200"></a> |
+| Payment Confirmation | 99 | 100 | 100 | 100 | <a href="documentation/testing/lighthouse-book-success.png"><img src="documentation/testing/lighthouse-book-success.png" alt="Lighthouse results for the Payment Confirmation page" width="200"></a> |
+| Booking Rescheduling | 100 | 100 | 100 | 100 | <a href="documentation/testing/lighthouse-reschedule.png"><img src="documentation/testing/lighthouse-reschedule.png" alt="Lighthouse results for the Booking Rescheduling page" width="200"></a> |
+| Booking Cancellation | 99 | 100 | 100 | 100 | <a href="documentation/testing/lighthouse-cancel.png"><img src="documentation/testing/lighthouse-cancel.png" alt="Lighthouse results for the Booking Cancellation page" width="200"></a> |
 
-### Lighthouse Results
-
-| Page | Performance | Accessibility | Best Practices | SEO |
-|---|---:|---:|---:|---:|
-| Home | 78 | 100 | 100 | 91 |
-| Treatments | 88 | 100 | 100 | 100 |
-| Packages | 82 | 100 | 100 | 100 |
-| My Account | 99 | 100 | 100 | 100 |
-| Booking | 98 | 100 | 100 | 100 |
 
 ### Test Observations
 
-- Performance scores varied between Lighthouse runs, particularly on pages containing large hero images. Tests were conducted in both regular Chrome browsing sessions and Incognito mode, where performance results were sometimes higher.
-- These variations may be influenced by factors such as network conditions, server response times, browser extensions, caching and image loading.
-- Pages with fewer large images, such as Booking and My Account, consistently achieved higher performance scores during testing.
-- Image loading was improved during development by introducing lazy loading for below-the-fold images and prioritising the loading of hero images.
-- Further optimisation of image file sizes and formats, such as converting large images to WebP, has been identified as a potential future improvement.
-
-### Lighthouse Evidence
-
-**Home**
-
-<p align="center">
-  <img src="documentation/testing/lighthouse-home.png"
-       alt="Lighthouse results for the Home page"
-       width="500">
-</p>
-
-**Treatments**
-
-<p align="center">
-  <img src="documentation/testing/lighthouse-treatments.png"
-       alt="Lighthouse results for the Treatments page"
-       width="500">
-</p>
-
-**Packages**
-
-<p align="center">
-  <img src="documentation/testing/lighthouse-packages.png"
-       alt="Lighthouse results for the Packages page"
-       width="500">
-</p>
-
-**My Account**
-
-<p align="center">
-  <img src="documentation/testing/lighthouse-account.png"
-       alt="Lighthouse results for the My Account page"
-       width="500">
-</p>
-
-**Booking**
-
-<p align="center">
-  <img src="documentation/testing/lighthouse-book.png"
-       alt="Lighthouse results for the Booking page"
-       width="700">
-</p>
+- Lighthouse performance scores varied between test runs, particularly on image-heavy pages. Results were sometimes higher in Incognito mode or alternative browsers, indicating that browser and system conditions may influence performance.
+- Pages with fewer large images generally achieved higher performance scores.
+- Image loading was improved using lazy loading for below-the-fold images and prioritised loading for hero images. Further optimisation, including WebP conversion, remains a potential future improvement.
 
 ---
 
