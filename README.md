@@ -398,6 +398,8 @@ Upcoming Bookings only includes confirmed bookings with a future date or a start
 
 Users can reschedule eligible upcoming bookings by selecting a new date and time, with backend validation ensuring that only valid booking slots can be selected. They can also cancel eligible bookings through a confirmation process, which initiates a refund request through Stripe. Cancelled bookings are removed from Upcoming Bookings and displayed in the Cancellations section, where users can track their refund status.
 
+The Cancellations section provides clear visual feedback for refunds that are processing, successfully completed, failed or require further attention. These statuses are updated based on Stripe webhook events.
+
 Reschedule and Cancel Booking buttons are only available for eligible upcoming bookings. This prevents users from attempting to modify bookings that have already started or taken place.
 
 
@@ -897,6 +899,7 @@ Possible future improvements include:
 - **Automated booking reminders** - send reminders before upcoming appointments.
 - **More detailed administrative availability controls** - allow staff to block specific dates or time slots.
 - **Automatic membership expiration and renewal** - automatically update membership status when the end date is reached, ensure expired memberships are displayed correctly in My Account and allow users to renew their membership.
+- **Improved handling of abandoned payments** - automatically update unpaid bookings when Stripe Checkout is cancelled or expires, allowing administrators to distinguish abandoned payments from bookings still awaiting payment.
 
 ---
 
