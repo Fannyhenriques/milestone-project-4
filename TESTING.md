@@ -194,7 +194,7 @@ The following manual tests cover the main user stories documented in README.md, 
 | Access while logged in | Open My Account | Account page is displayed | Worked as expected | Pass |
 | Upcoming bookings | Create a paid future booking | Booking appears in upcoming bookings | Worked as expected | Pass |
 | Previous bookings | View a booking with a past date | Booking appears in previous bookings | Worked as expected | Pass |
-| Today's booking | View a confirmed booking dated today | Booking remains in Upcoming Bookings | Worked as designed | Pass |
+| Today's booking | View a confirmed booking scheduled for later today, before its start time | Booking remains in Upcoming Bookings until its scheduled start time | Worked as expected | Pass |
 | Membership status | Open as active member | Membership dates and status are displayed | Worked as expected | Pass |
 | No membership | Open as non-member | Membership CTA is displayed | Worked as expected | Pass |
 | Reschedule button | View an eligible upcoming booking | A Reschedule button is displayed for the booking | Worked as expected | Pass |
@@ -415,9 +415,10 @@ The following results were verified by retrieving an existing Checkout session t
 
 **Test Evidence:**
 
-| Expired Checkout Webhook | Invalid Webhook Signature |
-|:---:|:---:|
-| <a href="documentation/testing/stripe-webhook-expired.png"><img src="documentation/testing/stripe-webhook-expired.png" alt="Stripe Dashboard showing successful delivery of checkout.session.expired with HTTP 200" width="320"></a> | <a href="documentation/testing/stripe-webhook-invalid.png"><img src="documentation/testing/stripe-webhook-invalid.png" alt="Terminal showing HTTP 400 Bad Request for an invalid webhook signature" width="320"></a> |
+| Completed Checkout Webhook | Expired Checkout Webhook | Invalid Webhook Signature |
+|:---:|:---:|:---:|
+| <a href="documentation/testing/stripe-webhook-completed.png"><img src="documentation/testing/stripe-webhook-completed.png" alt="Stripe Dashboard showing delivery of the checkout.session.completed webhook event" width="270"></a> | <a href="documentation/testing/stripe-webhook-expired.png"><img src="documentation/testing/stripe-webhook-expired.png" alt="Stripe Dashboard showing successful delivery of checkout.session.expired with HTTP 200" width="270"></a> | <a href="documentation/testing/stripe-webhook-invalid.png"><img src="documentation/testing/stripe-webhook-invalid.png" alt="Terminal showing HTTP 400 Bad Request for an invalid webhook signature" width="270"></a> |
+
 
 
 ### Membership Payment
