@@ -134,11 +134,12 @@ Repose includes:
 - Multi-step booking for spa access, treatments and packages.
 - Date, time and guest selection with backend validation.
 - Stripe Checkout for booking and membership payments.
-- Stripe webhooks for completed and expired Checkout Sessions.
-- Personal account page showing upcoming bookings, previous bookings and membership status.
+- Stripe webhooks for payment confirmation and refund status updates.
+- Personal account page showing upcoming bookings, previous bookings, cancellations, refund statuses and membership information.
+- Customer-facing booking management, allowing authenticated users to reschedule and cancel their own eligible upcoming bookings.
+- Booking cancellation with confirmation, Stripe refund processing and retained cancellation history.
 - Annual membership purchase linked directly to the authenticated user.
 - Automatic member treatment discount rules.
-- Django Admin management for application data.
 - Custom 404 page for invalid URLs.
 
 ## Site Pages
@@ -151,7 +152,7 @@ The Home page introduces the Repose brand through a large hero image and introdu
   <img
     src="documentation/images/features/homepage.png"
     alt="Repose Spa & Wellness homepage"
-    width="700"
+    width="500"
   >
 </p>
 
@@ -159,7 +160,7 @@ The Home page introduces the Repose brand through a large hero image and introdu
   <img
     src="documentation/images/features/homepage-cards.png"
     alt="Repose homepage feature cards linking to the main site sections"
-    width="700"
+    width="500"
   >
 </p>
 
@@ -208,7 +209,7 @@ The About page introduces Repose Spa & Wellness and provides visitors with infor
   <img
     src="documentation/images/features/about-page.png"
     alt="Repose Spa & Wellness About page"
-    width="700"
+    width="500"
   >
 </p>
 
@@ -222,7 +223,7 @@ Each treatment card displays the treatment name, description, duration and price
   <img
     src="documentation/images/features/treatment-page.png"
     alt="Repose treatments page showing treatment cards"
-    width="700"
+    width="500"
   >
 </p>
 
@@ -230,13 +231,13 @@ Each treatment card displays the treatment name, description, duration and price
 
 ### Packages Page
 
-The Packages page displays spa packages retrieved from the database. Each package card presents a description, included services, duration and price.
+The Packages page displays spa packages retrieved from the database. Each package card presents a description, included services and price.
 
 <p align="center">
   <img
     src="documentation/images/features/packages-page.png"
     alt="Repose packages page showing available spa packages"
-    width="700"
+    width="500"
   >
 </p>
 
@@ -258,7 +259,7 @@ Membership benefits include:
   <img
     src="documentation/images/features/membership-page.png"
     alt="Repose annual membership page"
-    width="700"
+    width="500"
   >
 </p>
 
@@ -283,7 +284,7 @@ The available booking options depend on the user's membership status. For authen
   <img
     src="documentation/images/features/booking-step-one.png"
     alt="First step of the Repose booking form"
-    width="700"
+    width="500"
   >
 </p>
 
@@ -299,7 +300,7 @@ Available times depend on the selected booking type and service. Backend validat
   <img
     src="documentation/images/features/booking-details.png"
     alt="Repose booking details form with date time and guest selection"
-    width="700"
+    width="500"
   >
 </p>
 
@@ -307,13 +308,13 @@ The date field is enhanced so the date picker can be opened by clicking the fiel
 
 ### Guest Details
 
-Guest details are collected before the final review stage. Logged-in users can reuse account details, while guest users can enter the information required for the booking.
+Guest details are collected before the final review stage. For logged-in users, the form is automatically pre-filled with their account details, while guest users must enter their information manually.
 
 <p align="center">
   <img
     src="documentation/images/features/guest-details.png"
     alt="Repose guest details form"
-    width="700"
+    width="500"
   >
 </p>
 
@@ -325,7 +326,7 @@ The Booking Review page provides a final summary before payment, including the s
   <img
     src="documentation/images/features/booking-review.png"
     alt="Repose booking review page before Stripe payment"
-    width="700"
+    width="500"
   >
 </p>
 
@@ -341,21 +342,21 @@ Stripe Checkout is used for secure test-mode payments for both bookings and memb
   <img
     src="documentation/images/features/stripe-checkout.png"
     alt="Stripe Checkout payment page for a Repose booking"
-    width="700"
+    width="500"
   >
 </p>
 
 Declined card payments are handled directly by Stripe's hosted checkout page, allowing the user to retry without leaving the payment flow.
 
-### Payment Success and Cancellation
+### Payment Success and Checkout Cancellation
 
 After successful payment, the user is returned to a confirmation page. The application also verifies the Stripe Checkout Session and updates the related booking or membership.
 
 <p align="center">
   <img
-    src="documentation/images/features/payment-success.png"
+    src="documentation/testing/stripe-success.png"
     alt="Repose payment success confirmation page"
-    width="700"
+    width="500"
   >
 </p>
 
@@ -369,7 +370,7 @@ Visitors can create an account through the Registration page. Registration is us
   <img
     src="documentation/images/features/register-page.png"
     alt="Repose registration form"
-    width="700"
+    width="500"
   >
 </p>
 
@@ -383,7 +384,7 @@ Existing users can log in using their username and password.
   <img
     src="documentation/images/features/login-page.png"
     alt="Repose login form"
-    width="700"
+    width="500"
   >
 </p>
 
