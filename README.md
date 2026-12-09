@@ -794,6 +794,7 @@ The main breakpoints currently used are:
 
 ```css
 435px
+555px
 700px
 900px
 1168px
@@ -811,7 +812,7 @@ Responsive behaviour includes:
 - Footer layout changing from stacked content to a single row.
 - Responsive hero imagery, typography and spacing.
 
-Detailed responsive testing will be documented in [TESTING.md](TESTING.md).
+Detailed responsive testing is documented in [TESTING.md](TESTING.md).
 
 ### Accessibility
 
@@ -830,7 +831,7 @@ Accessibility considerations include:
 
 ---
 
-## User Stories
+# User Stories
 
 ### Visitor User Stories
 
@@ -838,7 +839,7 @@ Accessibility considerations include:
 | --- | --- |
 | As a visitor, I want to understand what Repose offers so that I can decide whether the spa suits my needs. | The Home, About, Treatments, Packages and Membership pages explain the available services. |
 | As a visitor, I want to browse treatments so that I can compare available options. | Treatments are grouped by category with descriptions, duration and price. |
-| As a visitor, I want to browse spa packages so that I can choose a combined experience. | Package cards show descriptions, inclusions, duration and price. |
+| As a visitor, I want to browse spa packages so that I can choose a combined experience. | Package cards show descriptions, inclusions and price. |
 | As a visitor, I want to understand the membership benefits before joining. | The Membership page describes access, discounts and annual pricing. |
 | As a visitor, I want to make a booking online so that I do not need to contact the spa manually. | A multi-step booking flow is available. |
 | As a visitor, I want invalid choices to be prevented so that I can complete a valid booking. | Backend validation checks service selection, dates, times and guest rules. |
@@ -851,9 +852,13 @@ Accessibility considerations include:
 | --- | --- |
 | As a registered user, I want to log in securely so that I can access my account information. | Django authentication provides login and logout functionality. |
 | As a registered user, I want to view my upcoming bookings so that I can remember what I have reserved. | Confirmed future bookings appear under My Account. |
-| As a registered user, I want to view previous bookings so that I have a simple booking history. | Previous booking dates appear in a separate account section. |
+| As a registered user, I want to view previous bookings so that I have a simple booking history. | Bookings whose start time has passed are displayed under Previous Bookings in My Account. |
+| As a registered user, I want to reschedule an upcoming booking so that I can change my visit without making a new reservation. | Eligible upcoming bookings can be rescheduled through My Account, with date and time validation and a confirmation message after successful changes. |
+| As a registered user, I want to cancel an upcoming booking so that I can manage changes to my plans. | Eligible upcoming bookings can be cancelled through My Account using a confirmation process, with refund handling through Stripe. |
+| As a registered user, I want to view my cancelled bookings and refund statuses so that I can follow the progress of a cancellation. | The Cancellations section in My Account displays cancellation history and the current refund status. |
 | As a registered user, I want to purchase a membership so that I can access member benefits. | Stripe Checkout activates a Membership record linked to the user. |
 | As a registered user, I want to see whether my membership is active. | My Account displays membership status and validity dates. |
+
 
 ### Member User Stories
 
@@ -871,7 +876,9 @@ Accessibility considerations include:
 | As an administrator, I want to manage packages so that inclusions and pricing can be updated. | Package records can be managed in Django Admin. |
 | As an administrator, I want to review bookings so that customer reservations can be managed. | Booking records are available in Django Admin. |
 | As an administrator, I want to manage memberships so that active membership records can be reviewed. | Membership records are available in Django Admin. |
-| As the site owner, I want payment status to update reliably so that paid and abandoned bookings are distinguishable. | Stripe webhooks update completed and expired Checkout Sessions. |
+| As the site owner, I want payment confirmations to be verified reliably so that bookings are not marked as paid without a successful transaction. | Stripe Checkout Sessions are verified against stored payment details, and successful payments update the corresponding booking or membership through the success view or Stripe webhooks. |
+| As an administrator, I want to review cancellation records and refund statuses so that I can monitor cancelled bookings and assist customers when necessary. | CancellationRecord entries and their associated refund information can be reviewed through Django Admin. |
+
 
 ---
 
