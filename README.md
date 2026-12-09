@@ -943,35 +943,39 @@ The diagram was generated using [Graphviz](https://graphviz.org/).
 
 # Data Model
 
-Repose uses a relational database with seven custom Django models across the services, bookings and memberships applications, alongside Django's built-in User model for authentication. Relationships between models are defined using ForeignKey and OneToOneField relationships to maintain data integrity and associate bookings, memberships and payment records with the relevant users and services.
+Repose uses a relational database with seven custom Django models across the services, bookings and memberships applications, alongside Django's built-in User model for authentication.
+
+Relationships between models are defined using ForeignKey and OneToOneField relationships to maintain data integrity and associate bookings, memberships and payment records with the relevant users and services.
+
+The tables below document each model's fields, data types and relevant properties, including field lengths, choices, defaults, constraints and deletion behaviour.
 
 ### Treatment
 
 The `Treatment` model stores standalone spa treatments.
 
-| Field | Type | Purpose |
-| --- | --- | --- |
-| `name` | CharField | Treatment name |
-| `description` | TextField | Treatment description |
-| `category` | CharField | Massage, body treatment or facial category |
-| `duration` | PositiveIntegerField | Treatment duration in minutes |
-| `price` | DecimalField | Treatment price |
-| `is_active` | BooleanField | Controls whether the treatment is available on the website |
+| Field | Type | Properties | Purpose |
+|---|---|---|---|
+| `name` | CharField | `max_length=100` | Treatment name |
+| `description` | TextField | — | Treatment description |
+| `category` | CharField | `max_length=20`, choices: `massage`, `body`, `facial` | Treatment category |
+| `duration` | PositiveIntegerField | — | Treatment duration in minutes |
+| `price` | DecimalField | `max_digits=6`, `decimal_places=2` | Treatment price |
+| `is_active` | BooleanField | `default=True` | Controls whether the treatment is available on the website |
 
 ### Package
 
 The `Package` model stores combined spa experiences.
 
-| Field | Type | Purpose |
-| --- | --- | --- |
-| `name` | CharField | Package name |
-| `description` | TextField | Package description |
-| `included` | TextField | Included items entered one per line |
-| `price` | DecimalField | Package price |
-| `guests_per_package` | PositiveIntegerField | Number of guests represented by one package |
-| `duration` | PositiveIntegerField | Package duration in minutes |
-| `time_period` | CharField | Used to control valid booking times |
-| `is_active` | BooleanField | Controls whether the package is available |
+| Field | Type | Properties | Purpose |
+|---|---|---|---|
+| `name` | CharField | `max_length=100` | Package name |
+| `description` | TextField | — | Package description |
+| `included` | TextField | — | Included items entered one per line |
+| `price` | DecimalField | `max_digits=6`, `decimal_places=2` | Package price |
+| `guests_per_package` | PositiveIntegerField | `default=1` | Number of guests represented by one package |
+| `duration` | PositiveIntegerField | — | Package duration in minutes |
+| `time_period` | CharField | `max_length=20`, choices: `flexible`, `morning`, `afternoon`, `evening`, `default="flexible"` | Controls valid booking times |
+| `is_active` | BooleanField | `default=True` | Controls whether the package is available |
 
 The `included_items` property uses `splitlines()` to convert the stored text into a clean Python list for template display.
 
@@ -979,98 +983,94 @@ The `included_items` property uses `splitlines()` to convert the stored text int
 
 The `Booking` model stores customer bookings and payment status.
 
-| Field | Type | Purpose |
-| --- | --- | --- |
-| `user` | ForeignKey (User) | Links the booking to an authenticated user when available; allows guest bookings |
-| `booking_type` | CharField | Identifies spa access, treatment or package |
-| `payment_status` | CharField | Tracks pending, paid or cancelled payment status |
-| `stripe_payment_intent_id` | CharField | Stores the unique Stripe PaymentIntent reference for payment and refund processing |
-| `treatment` | ForeignKey (Treatment) | Links the booking to a treatment when applicable |
-| `package` | ForeignKey (Package) | Links the booking to a package when applicable |
-| `number_of_guests` | PositiveIntegerField | Number of guests included in the booking |
-| `guest_first_name` | CharField | First name of the booking contact |
-| `guest_last_name` | CharField | Last name of the booking contact |
-| `guest_email` | EmailField | Contact email address for the booking |
-| `booking_date` | DateField | Scheduled booking date |
-| `booking_time` | TimeField | Scheduled booking start time |
-| `created_at` | DateTimeField | Timestamp when the booking was created |
+| Field | Type | Properties | Purpose |
+|---|---|---|---|
+| `user` | ForeignKey (User) | `on_delete=SET_NULL`, `null=True`, `blank=True`, `related_name="bookings"` | Links the booking to an authenticated user when available; allows guest bookings |
+| `booking_type` | CharField | `max_length=20`, choices: `spa`, `treatment`, `package` | Identifies the selected booking type |
+| `payment_status` | CharField | `max_length=20`, choices: `pending`, `paid`, `cancelled`, `default="pending"` | Tracks booking payment status |
+| `stripe_payment_intent_id` | CharField | `max_length=255`, `unique=True`, `null=True`, `blank=True` | Stores the Stripe PaymentIntent reference for payment and refund processing |
+| `treatment` | ForeignKey (Treatment) | `on_delete=SET_NULL`, `null=True`, `blank=True` | Links the booking to a treatment when applicable |
+| `package` | ForeignKey (Package) | `on_delete=SET_NULL`, `null=True`, `blank=True` | Links the booking to a package when applicable |
+| `number_of_guests` | PositiveIntegerField | `default=1` | Number of guests included in the booking |
+| `guest_first_name` | CharField | `max_length=50` | First name of the booking contact |
+| `guest_last_name` | CharField | `max_length=50` | Last name of the booking contact |
+| `guest_email` | EmailField | — | Contact email address for the booking |
+| `booking_date` | DateField | — | Scheduled booking date |
+| `booking_time` | TimeField | — | Scheduled booking start time |
+| `created_at` | DateTimeField | `auto_now_add=True` | Timestamp when the booking was created |
 
 The `duration_minutes` property calculates the booking duration based on the selected service. Spa Access uses a fixed duration of 180 minutes, while treatment and package durations are retrieved from their related database records.
 
 The user, treatment and package relationships use `SET_NULL`, allowing bookings to retain their remaining information if a related record is removed.
 
-
 ### CancellationRecord
 
 The `CancellationRecord` model preserves booking cancellation details and refund information after the original Booking record has been deleted.
 
-| Field | Type | Purpose |
-| --- | --- | --- |
-| `original_booking_id` | PositiveBigIntegerField | Stores the unique ID of the original deleted booking |
-| `user` | ForeignKey (User) | Links the cancellation history to the relevant user |
-| `booking_date` | DateField | Original booking date |
-| `booking_time` | TimeField | Original booking time |
-| `service_name` | CharField | Name of the cancelled spa access, treatment or package |
-| `stripe_payment_intent_id` | CharField | Reference to the original Stripe payment |
-| `stripe_refund_id` | CharField | Unique Stripe refund reference, when available |
-| `refund_status` | CharField | Tracks refund processing, success, failure and other refund states |
-| `refund_amount` | PositiveIntegerField | Refund amount recorded in the smallest currency unit, such as pence |
-| `currency` | CharField | Currency used for the refund, defaulting to GBP |
-| `created_at` | DateTimeField | Timestamp when the cancellation record was created |
-| `updated_at` | DateTimeField | Timestamp of the latest record update |
+| Field | Type | Properties | Purpose |
+|---|---|---|---|
+| `original_booking_id` | PositiveBigIntegerField | `unique=True` | Stores the unique ID of the original deleted booking |
+| `user` | ForeignKey (User) | `on_delete=SET_NULL`, `null=True`, `blank=True`, `related_name="cancellation_records"` | Links the cancellation history to the relevant user |
+| `booking_date` | DateField | — | Original booking date |
+| `booking_time` | TimeField | — | Original booking time |
+| `service_name` | CharField | `max_length=150`, `blank=True`, `default=""` | Name of the cancelled spa access, treatment or package |
+| `stripe_payment_intent_id` | CharField | `max_length=255`, `null=True`, `blank=True` | Reference to the original Stripe payment |
+| `stripe_refund_id` | CharField | `max_length=255`, `unique=True`, `null=True`, `blank=True` | Unique Stripe refund reference, when available |
+| `refund_status` | CharField | `max_length=20`, choices: `processing`, `pending`, `requires_action`, `succeeded`, `failed`, `canceled`, `needs_review`; `default="processing"` | Tracks refund processing, success, failure and other refund states |
+| `refund_amount` | PositiveIntegerField | `null=True`, `blank=True` | Refund amount recorded in the smallest currency unit, such as pence |
+| `currency` | CharField | `max_length=3`, `default="gbp"` | Currency used for the refund |
+| `created_at` | DateTimeField | `auto_now_add=True` | Timestamp when the cancellation record was created |
+| `updated_at` | DateTimeField | `auto_now=True` | Timestamp of the latest record update |
 
 The original booking ID is stored as a separate numeric field rather than a ForeignKey because the Booking record is deleted during cancellation.
 
 The model allows cancellation history and refund statuses to remain accessible through My Account and Django Admin.
 
-
 ### BookingCheckoutSession
 
 The `BookingCheckoutSession` model stores Stripe Checkout Session information associated with booking payments.
 
-| Field | Type | Purpose |
-| --- | --- | --- |
-| `booking` | ForeignKey (Booking) | Links the Checkout Session to its booking when the booking still exists |
-| `original_booking_id` | PositiveBigIntegerField | Preserves the original booking ID independently of the ForeignKey |
-| `stripe_session_id` | CharField | Unique Stripe Checkout Session identifier |
-| `expected_amount` | PositiveIntegerField | Expected payment amount in pence |
-| `currency` | CharField | Expected payment currency, defaulting to GBP |
-| `processed_at` | DateTimeField | Records when the Checkout Session was successfully processed |
-| `created_at` | DateTimeField | Timestamp when the Checkout Session record was created |
+| Field | Type | Properties | Purpose |
+|---|---|---|---|
+| `booking` | ForeignKey (Booking) | `on_delete=SET_NULL`, `null=True`, `blank=True`, `related_name="checkout_sessions"` | Links the Checkout Session to its booking when the booking still exists |
+| `original_booking_id` | PositiveBigIntegerField | — | Preserves the original booking ID independently of the ForeignKey |
+| `stripe_session_id` | CharField | `max_length=255`, `unique=True` | Unique Stripe Checkout Session identifier |
+| `expected_amount` | PositiveIntegerField | — | Expected payment amount in pence |
+| `currency` | CharField | `max_length=3`, `default="gbp"` | Expected payment currency |
+| `processed_at` | DateTimeField | `null=True`, `blank=True` | Records when the Checkout Session was successfully processed |
+| `created_at` | DateTimeField | `auto_now_add=True` | Timestamp when the Checkout Session record was created |
 
 The booking relationship uses `SET_NULL`, allowing Checkout Session records to remain available if the related Booking record is deleted.
 
 Stored Checkout Session information is used to verify payment amounts, currency and booking references before confirming payments. The `processed_at` field also helps prevent duplicate payment processing.
 
-
 ### Membership
 
 The `Membership` model represents an annual Repose membership and is linked one-to-one with a user account.
 
-| Field | Type | Purpose |
-| --- | --- | --- |
-| `user` | OneToOneField (User) | Connects one membership record to one user account |
-| `start_date` | DateField | Membership activation date |
-| `end_date` | DateField | Membership expiration date |
-| `is_active` | BooleanField | Stores the membership's active-status flag |
+| Field | Type | Properties | Purpose |
+|---|---|---|---|
+| `user` | OneToOneField (User) | `on_delete=CASCADE`, `related_name="membership"` | Connects one membership record to one user account |
+| `start_date` | DateField | — | Membership activation date |
+| `end_date` | DateField | — | Membership expiration date |
+| `is_active` | BooleanField | `default=True` | Stores the membership's active-status flag |
 
 The membership is linked to the user through a OneToOneField with `CASCADE` deletion. Memberships are created or updated after successful Stripe payment, with an end date calculated as 365 days after activation.
 
 The `is_active` field is not currently updated automatically when the membership expires. Date validation is used when applying certain membership-specific booking benefits, while automatic membership expiration is planned as a future improvement.
 
-
 ### MembershipCheckoutSession
 
 The `MembershipCheckoutSession` model stores Stripe Checkout Session information for annual membership purchases.
 
-| Field | Type | Purpose |
-| --- | --- | --- |
-| `user` | ForeignKey (User) | Links the membership payment session to the authenticated user |
-| `stripe_session_id` | CharField | Unique Stripe Checkout Session identifier |
-| `expected_amount` | PositiveIntegerField | Expected membership payment amount in pence |
-| `currency` | CharField | Expected payment currency, defaulting to GBP |
-| `processed_at` | DateTimeField | Records when the membership payment was successfully processed |
-| `created_at` | DateTimeField | Timestamp when the Checkout Session record was created |
+| Field | Type | Properties | Purpose |
+|---|---|---|---|
+| `user` | ForeignKey (User) | `on_delete=CASCADE`, `related_name="membership_checkout_sessions"` | Links the membership payment session to the authenticated user |
+| `stripe_session_id` | CharField | `max_length=255`, `unique=True` | Unique Stripe Checkout Session identifier |
+| `expected_amount` | PositiveIntegerField | — | Expected membership payment amount in pence |
+| `currency` | CharField | `max_length=3`, `default="gbp"` | Expected payment currency |
+| `processed_at` | DateTimeField | `null=True`, `blank=True` | Records when the membership payment was successfully processed |
+| `created_at` | DateTimeField | `auto_now_add=True` | Timestamp when the Checkout Session record was created |
 
 The user relationship uses `CASCADE` deletion.
 
