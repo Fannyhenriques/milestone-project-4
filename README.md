@@ -10,7 +10,7 @@
 
 Repose Spa & Wellness is a full-stack Django booking and membership platform created for a fictional London spa and wellness business.
 
-Visitors can explore treatments, spa packages and membership benefits, while the booking flow allows customers to reserve spa access, treatments or packages and complete payment securely through Stripe Checkout. Registered users can view their confirmed bookings and membership information through their personal account area, while active members receive additional benefits such as complimentary spa access and discounted standalone treatments.
+Visitors can explore treatments, spa packages and membership benefits, while the booking flow allows customers to reserve spa access, treatments or packages and complete payment securely through Stripe Checkout. Registered users can view, reschedule and cancel their upcoming bookings, access their booking history, track cancellations and refund statuses, and view their membership information through their personal account area. Active members also receive additional benefits such as complimentary spa access and discounted standalone treatments.
 
 The project was designed around a calm, minimal user experience that reflects the Repose brand while keeping the booking and payment process clear and easy to follow across mobile, tablet and desktop devices.
 
@@ -25,7 +25,10 @@ The project was designed around a calm, minimal user experience that reflects th
 - [User Experience](#user-experience)
 - [Wireframes](#wireframes)
 - [Application Features](#application-features)
+  - [Reschedule Booking](#reschedule-booking)
+  - [Cancel Booking](#cancel-booking)
 - [Booking & Membership Development](#booking--membership-development)
+  - [Booking Management & Refund Architecture](#booking-management--refund-architecture)
 - [Design & Accessibility](#design--accessibility)
 - [User Stories](#user-stories)
 - [Future Features & Improvements](#future-features--improvements)
@@ -36,6 +39,7 @@ The project was designed around a calm, minimal user experience that reflects th
 - [Bugs](#bugs)
 - [Deployment](#deployment)
 - [Credits](#credits)
+
 
 ---
 
