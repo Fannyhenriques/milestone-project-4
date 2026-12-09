@@ -390,19 +390,52 @@ Existing users can log in using their username and password.
 
 ### My Account Page
 
-The My Account page is available to authenticated users and provides a personal overview of bookings and membership status.
+The My Account page is available to authenticated users and provides a personal overview of their bookings, cancellations, refund statuses and membership information.
 
-Upcoming and previous bookings are shown in separate sections using the same reusable card layout as the treatment and package pages.
+Upcoming bookings, previous bookings and cancellations are displayed in separate sections using reusable card layouts. Each upcoming booking includes options to reschedule or cancel the reservation.
+
+Upcoming Bookings only includes confirmed bookings with a future date or a start time that has not yet passed. Once the scheduled start time is reached, the booking is displayed under Previous Bookings instead.
+
+Users can reschedule eligible upcoming bookings by selecting a new date and time, with backend validation ensuring that only valid booking slots can be selected. They can also cancel eligible bookings through a confirmation process, which initiates a refund request through Stripe. Cancelled bookings are removed from Upcoming Bookings and displayed in the Cancellations section, where users can track their refund status.
+
+Reschedule and Cancel Booking buttons are only available for eligible upcoming bookings. This prevents users from attempting to modify bookings that have already started or taken place.
+
 
 <p align="center">
   <img
     src="documentation/images/features/account-page.png"
     alt="Repose My Account page showing bookings and membership information"
-    width="700"
+    width="500"
   >
 </p>
 
 If the user has an active membership, the membership start and end dates are displayed. Otherwise, a call to action links to the Membership page.
+
+<table>
+  <tr>
+    <th>Active Member</th>
+    <th>Not a Member</th>
+  </tr>
+  <tr>
+    <td>
+      <img
+        src="documentation/images/features/membership-status.png"
+        alt="My Account showing an active membership and validity dates"
+        width="500"
+      >
+    </td>
+    <td>
+      <img
+        src="documentation/images/features/no-member-status.png"
+        alt="My Account showing no active membership and a membership signup link"
+        width="500"
+      >
+    </td>
+  </tr>
+</table>
+
+
+
 
 ### Custom 404 Page
 
