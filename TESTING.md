@@ -105,6 +105,7 @@ The following manual tests cover the main user stories documented in README.md, 
 | Treatment without selecting treatment | Form prevents progression | Worked as expected | Pass |
 | Package without selecting package | Form prevents progression | Worked as expected | Pass |
 | Active member opens booking | Spa Access option is excluded because it is included in membership | Worked as expected | Pass |
+| Inactive treatments and packages | Verify that inactive services cannot be selected or submitted | Worked as expected | Pass |
 
 **Test Evidence:**
 
@@ -179,6 +180,8 @@ The following manual tests cover the main user stories documented in README.md, 
 | Member treatment discount | Book standalone treatment | 15% discount is applied | Worked as expected | Pass |
 | Member multi-guest treatment | Attempt to book multiple treatment guests | Booking is restricted to one guest | Worked as expected | Pass |
 | Member package | Book a spa package | Package remains at standard price | Worked as expected | Pass |
+| Duplicate membership purchase | Attempt to start a new membership checkout as an active member | User is redirected to Membership without creating a new Stripe Checkout Session | Worked as expected| Pass |
+
 
 **Test Evidence:**
 
