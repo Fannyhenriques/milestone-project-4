@@ -630,7 +630,7 @@ Membership is implemented as an optional upgrade to a normal user account rather
 
 A `Membership` record is connected to Django's existing `User` model through a `OneToOneField`. This keeps authentication simple while allowing membership-specific information and benefits to be linked directly to an account.
 
-A membership stores its start date, end date and active status. After successful Stripe payment, the membership is created or updated for the authenticated user and remains active for 12 months.
+A membership stores its start date, end date and active status. After successful Stripe payment, the membership is created or updated for the authenticated user, with a validity period of 365 days from the activation date.
 
 ## Member Treatment Booking Rule
 
@@ -661,22 +661,77 @@ When a booking payment begins:
 5. After successful payment, the success view retrieves the Checkout Session and verifies that Stripe reports the payment as paid.
 6. A Stripe webhook independently processes Checkout events so the database can still be updated even if the user closes the browser or does not return to the success page.
 
+Booking and membership Checkout Sessions are also recorded in the database with their Stripe Session ID, expected payment amount and currency. Before confirming a payment, the application verifies these details against the Stripe response. Processed sessions are tracked to prevent duplicate payment processing.
+
 Webhook requests are verified using the Stripe signing secret stored in an environment variable.
 
 The webhook listens for:
 
-- `checkout.session.completed`
-- `checkout.session.expired`
+- `checkout.session.completed` - verifies successful booking and membership payments.
+- `checkout.session.expired` - receives notifications about expired Checkout Sessions.
+- `refund.created` - receives refund creation events.
+- `refund.updated` - updates the recorded refund status.
+- `refund.failed` - handles failed refund events.
+
+Refund events are matched to the relevant CancellationRecord, allowing refund statuses to be updated and displayed in My Account.
 
 ## Payment Status Flow
 
-Booking payments use three states:
+The Booking model defines three payment states:
 
 - `pending` - a booking has been created but payment has not yet been confirmed.
 - `paid` - Stripe confirms that payment completed successfully.
-- `cancelled` - the user cancels the flow or the Stripe Checkout Session expires while the booking is still pending.
+- `cancelled` - a status defined in the Booking model, although it is not currently assigned automatically when a Checkout Session expires or the user leaves the payment flow.
 
-A separate `failed` state was considered during development. It was removed because Stripe Checkout already handles card declines within the hosted checkout page and allows the user to retry immediately. Keeping a second Django failure flow would have duplicated Stripe's existing responsibility.
+The current Checkout process creates bookings with a `pending` status and updates them to `paid` after successful Stripe verification.
+
+Cancelling an already-paid booking is handled separately: the original Booking record is deleted and a CancellationRecord is created to preserve cancellation details and track the refund.
+
+A separate `failed` state was considered during development. It was removed because Stripe Checkout already handles card declines within the hosted checkout page and allows users to retry immediately. Keeping a separate Django failure flow would have duplicated Stripe's existing responsibility.
+
+
+## Booking Management & Refund Architecture
+
+Authenticated users can manage their own confirmed upcoming bookings through My Account.
+
+Booking rescheduling updates the existing Booking record rather than creating a new reservation. The application validates that the booking belongs to the authenticated user, has been paid for and has not yet started. The new date and time are also validated against the permitted booking slots.
+
+Booking cancellation follows a separate process. After the user confirms the cancellation, the original Booking record is deleted and a CancellationRecord is created to preserve the relevant booking details, Stripe payment reference and refund information.
+
+When a Stripe payment reference is available, the application submits a refund request using an idempotency key to reduce the risk of duplicate refund requests.
+
+Refund statuses are stored in the CancellationRecord model and can be updated through verified Stripe webhook events. This allows cancelled bookings to remain visible under Cancellations in My Account, even though the original Booking record has been removed.
+
+The account view also uses timezone-aware date and time comparisons to separate upcoming and previous bookings. Once a booking's start time has passed, it moves to Previous Bookings and is no longer presented with rescheduling or cancellation options.
+
+
+### Booking Rescheduling and Validation
+
+Booking rescheduling is restricted to authenticated users and applies only to their own paid bookings that have not yet started.
+
+The `BookingRescheduleForm` is linked to the existing Booking instance, allowing users to update the booking date and time without creating a new booking record or requiring another payment. The original service and number of guests remain unchanged.
+
+Available booking times are determined by the booking type and, where applicable, the selected package's time period.
+
+Django backend validation ensures that users cannot select past dates, past times on the current day or time slots that are not valid for the selected service.
+
+After successful validation, the existing Booking record is updated, the user is redirected to My Account and a Django success message confirms the changes.
+
+### Cancellation Confirmation and Duplicate Prevention
+
+A JavaScript confirmation dialog is displayed before submitting a booking cancellation. Selecting Cancel stops the submission, while selecting OK proceeds with the cancellation.
+
+Cancellation is restricted to authenticated users and applies only to their own paid bookings that have not yet started.
+
+Additional backend safeguards prevent repeated cancellation requests from creating duplicate refunds. The cancellation process uses a database transaction and row locking to protect the booking during cancellation.
+
+A separate CancellationRecord is created to preserve the cancellation and refund information before the original Booking record is deleted.
+
+Once a booking has been cancelled, subsequent requests to cancel the same booking return an HTTP 404 response because the original Booking record no longer exists.
+
+Stripe idempotency keys are also used to reduce the risk of duplicate refund requests.
+
+An automated test, `test_booking_cannot_be_refunded_twice`, verifies that two consecutive cancellation requests result in only one CancellationRecord and one Stripe refund API call. The test also confirms that the second request returns HTTP 404.
 
 ---
 
