@@ -436,6 +436,134 @@ If the user has an active membership, the membership start and end dates are dis
 
 
 
+### Reschedule Booking
+
+Authenticated users can reschedule their own eligible upcoming bookings directly from My Account.
+Each booking displayed under Upcoming Bookings has a **Reschedule** button. Clicking this button redirects the user to a dedicated rescheduling page for that specific booking. Users can only reschedule their own confirmed bookings that have not yet taken place.
+
+The rescheduling page displays the existing booking date and time, along with the number of guests. The user can change the date, time or both, while the original service and guest quantity remain unchanged.
+
+Available booking times depend on the selected service. Both frontend restrictions and Django backend validation ensure that users cannot select past dates, past times on the current day or time slots that are not valid for the booking type.
+
+Users can either return to My Account without saving their changes or click **Confirm Reschedule** to update the booking.
+
+
+<table>
+  <tr>
+    <th>Reschedule Booking</th>
+    <th>Invalid Booking Time</th>
+  </tr>
+  <tr>
+    <td>
+      <img
+        src="documentation/images/features/reschedule-page.png"
+        alt="Reschedule Booking page showing date and time selection"
+        width="500"
+      >
+    </td>
+    <td>
+      <img
+        src="documentation/images/features/reschedule-error-message.png"
+        alt="Validation error displayed when selecting an invalid booking time"
+        width="500"
+      >
+    </td>
+  </tr>
+</table>
+
+
+Once the changes have been successfully saved:
+
+- The existing Booking record is updated with the new date and/or time.
+- The user is redirected back to My Account.
+- A Django success message is displayed at the top of the page, confirming that the booking has been rescheduled.
+- The updated booking details are immediately visible under Upcoming Bookings.
+
+
+<p align="center">
+  <img
+    src="documentation/images/features/rescheduled-success.png"
+    alt="Reschedule Booking success message"
+    width="500"
+  >
+</p>
+
+
+### Cancel Booking
+
+Authenticated users can cancel their own eligible upcoming bookings directly from My Account.
+
+Each booking displayed under Upcoming Bookings has a **Cancel Booking** button. Clicking this button redirects the user to a dedicated cancellation confirmation page for that specific booking. Users can only cancel their own confirmed bookings that have not yet taken place.
+
+The cancellation page displays a summary of the selected booking, including the service, date, time and number of guests. It also informs the user that cancelling the booking will initiate a refund request through Stripe to the original payment method.
+
+The user can choose to:
+
+- Click **Go Back** to return to My Account without cancelling.
+- Click **Confirm Cancellation** to proceed with the cancellation.
+
+For additional protection against accidental cancellations, clicking **Confirm Cancellation** opens a browser confirmation dialog asking the user to confirm their decision once more.
+
+<table>
+  <tr>
+    <th>Cancellation Review</th>
+    <th>Cancellation Confirmation Dialog</th>
+  </tr>
+  <tr>
+    <td>
+      <img
+        src="documentation/images/features/cancel-page.png"
+        alt="Cancel Booking page showing details for booking cancellation"
+        width="500"
+      >
+    </td>
+    <td>
+      <img
+        src="documentation/images/features/cancel-modal.png"
+        alt="Confirmation dialog when clicking confirm cancellation"
+        width="500"
+      >
+    </td>
+  </tr>
+</table>
+
+If the user dismisses the confirmation dialog, the cancellation is not submitted and the booking remains unchanged.
+
+If the user confirms the cancellation:
+
+- The original Booking record is deleted from the database.
+- A separate CancellationRecord is created to preserve the original booking details, cancellation history and relevant payment information.
+- If the original Stripe payment reference is available, a refund request is submitted through Stripe. If the refund cannot be confirmed, its status is flagged for review.
+- The user is redirected to a Booking Cancelled confirmation page.
+
+The confirmation page displays the cancellation result and provides feedback about the refund. Depending on the response from Stripe, the page informs the user whether the refund has been initiated, is being processed or requires further attention.
+
+A **View My Account** button allows the user to return to their account.
+
+Once cancelled, the booking is removed from Upcoming Bookings and is instead represented by a record under the **Cancellations** section of My Account. Here, users can view the cancelled booking, original booking date and time, and the current refund status. Refund statuses are updated through Stripe webhook events, allowing users to follow the progress of their refund.
+
+<table>
+  <tr>
+    <th>Cancellation Confirmation</th>
+    <th>Cancellation & refund status</th>
+  </tr>
+  <tr>
+    <td>
+      <img
+        src="documentation/images/features/cancelled-confirmation-message.png"
+        alt="Cancellation Confirmation message"
+        width="500"
+      >
+    </td>
+    <td>
+      <img
+        src="documentation/images/features/cancellation-cards.png"
+        alt="Cancellation & refund status shown in My account"
+        width="500"
+      >
+    </td>
+  </tr>
+</table>
 
 ### Custom 404 Page
 
