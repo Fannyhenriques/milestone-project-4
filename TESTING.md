@@ -201,6 +201,9 @@ The following manual tests cover the main user stories documented in README.md, 
 | Cancel booking button | View an eligible upcoming booking | A Cancel button is displayed for the booking | Worked as expected | Pass |
 | Cancellations section | Open My Account after cancelling a booking | The cancelled booking is displayed in the Cancellations section | Worked as expected | Pass |
 | Cancelled booking status | View a cancelled booking in My Account | The cancellation status is displayed correctly | Worked as expected | Pass |
+| Today's future booking | View a booking scheduled for later today | Booking appears under Upcoming Bookings with Reschedule and Cancel buttons | Worked as expected | Pass |
+| Today's started booking | View a booking whose start time has passed today | Booking appears under Previous Bookings without Reschedule or Cancel buttons | Worked as expected | Pass |
+
 
 **Test Evidence:**
 
