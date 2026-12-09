@@ -573,28 +573,28 @@ A custom 404 page is displayed when a user attempts to visit a route that does n
   <img
     src="documentation/images/features/404-page.png"
     alt="Custom Repose 404 page with return to home button"
-    width="700"
+    width="500"
   >
 </p>
 
 ### Django Admin
 
-Django Admin provides authorised administrators with full CRUD functionality for the application's database records.
+Django Admin provides authorised administrators with full CRUD functionality for the application's registered models, including treatments, packages, bookings, memberships and cancellation records.
 
 Administrators can:
 
 - **Create** new treatments, packages, bookings and membership records.
-- **Read** and review existing records and their related data.
+- **Read** and review existing bookings, memberships, cancellation records and related refund information.
 - **Update** service details, prices, availability, bookings and memberships.
 - **Delete** records that are no longer required.
 
-This allows the site owner to manage the spa's services and operational data through the admin interface without editing the application code directly.
+This allows the site owner to manage the spa's services, bookings and memberships, while also reviewing cancellation history and refund statuses, without editing the application code directly.
 
 <p align="center">
   <img
     src="documentation/images/features/django-admin.png"
     alt="Django Admin interface for Repose Spa & Wellness"
-    width="900"
+    width="500"
   >
 </p>
 
