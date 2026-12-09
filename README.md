@@ -111,9 +111,9 @@ The booking journey follows the same principle by dividing the process into indi
     <th>Desktop</th>
   </tr>
   <tr>
-    <td><img src="documentation/images/responsive/wireframe-mobile.png" alt="Initial Repose mobile wireframe" width="200" height="auto"></td>
-    <td><img src="documentation/images/responsive/wireframe-tablet.png" alt="Initial Repose tablet wireframe" width="300" height="auto"></td>
-    <td><img src="documentation/images/responsive/wireframe-desktop.png" alt="Initial Repose desktop wireframe" width="400" height="auto"></td>
+    <td><img src="documentation/images/responsive/wireframe-mobile.png" alt="Initial Repose mobile wireframe" width="200"></td>
+    <td><img src="documentation/images/responsive/wireframe-tablet.png" alt="Initial Repose tablet wireframe" width="300"></td>
+    <td><img src="documentation/images/responsive/wireframe-desktop.png" alt="Initial Repose desktop wireframe" width="400"></td>
   </tr>
 </table>
 
@@ -361,6 +361,14 @@ After successful payment, the user is returned to a confirmation page. The appli
 </p>
 
 If the user cancels the Checkout flow, a cancellation page explains that the purchase was not completed.
+
+<p align="center">
+  <img
+    src="documentation/testing/stripe-cancel.png"
+    alt="Repose payment success confirmation page"
+    width="500"
+  >
+</p>
 
 ### Registration Page
 
