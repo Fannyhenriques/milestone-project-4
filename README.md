@@ -900,33 +900,36 @@ Possible future improvements include:
 
 ---
 
-## Entity Relationship Diagram
+# Entity Relationship Diagram
 
-The Entity Relationship Diagram below was created using **Lucidchart** and provides a simplified overview of the relationships between the main models used in Repose Spa & Wellness.
+The Entity Relationship Diagram below provides an overview of the seven custom Django models used in Repose Spa & Wellness, together with Django's built-in User model.
+
+The diagram illustrates the main database relationships and key fields. A complete description of each model is provided in the Data Model section.
 
 <p align="center">
-  <img
-    src="documentation/images/features/repose-erd.png"
-    alt="Entity relationship diagram for the Repose Spa & Wellness application"
-    width="700"
-  >
+  <a href="documentation/images/features/repose-erd.png">
+    <img
+      src="documentation/images/features/repose-erd.png"
+      alt="Entity Relationship Diagram showing seven Django models, the User model and their database relationships"
+      width="600"
+    >
+  </a>
 </p>
 
-The main relationships shown in the diagram are:
+The main relationships are:
 
-- A **User** can have one **Membership**, which stores the membership status and validity period associated with that account.
-- A **User** can have multiple **Bookings**, allowing registered users to keep a record of their confirmed reservations.
-- A **Booking** can reference a **Treatment** when the selected booking type is a standalone treatment.
-- A **Booking** can reference a **Package** when the selected booking type is a spa package.
-- A **Spa Access** booking does not require a relationship with either a Treatment or Package, as the booking itself contains the information required for that booking type.
+- A User can have multiple Bookings, while bookings can also be made without an authenticated account.
+- A User can have one Membership, multiple CancellationRecords and multiple MembershipCheckoutSessions.
+- A Booking can reference a Treatment or Package, depending on the selected booking type. Spa Access bookings do not require either relationship.
+- A Booking can have multiple BookingCheckoutSessions, allowing Stripe Checkout attempts to be tracked and verified.
+- A CancellationRecord preserves the original booking ID and refund information after the associated Booking record has been deleted.
 
-These relationships allow the application to use a shared Booking model for different types of reservations while keeping treatments, packages and memberships as separate database entities.
+The `original_booking_id` fields in CancellationRecord and BookingCheckoutSession are stored numeric identifiers rather than ForeignKey relationships. This allows historical information to remain available after the original booking is deleted.
+
+The diagram was generated using [Graphviz](https://graphviz.org/).
 
 ---
 
-## Data Model
-
-Repose uses a relational database together with Django's built-in `User` model.
 
 ### Treatment
 
