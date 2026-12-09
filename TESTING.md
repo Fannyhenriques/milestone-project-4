@@ -448,12 +448,13 @@ The following tests verify that cancelling a paid booking correctly updates the 
 | Test | Action | Expected Result | Actual Result | Status |
 |---|---|---|---|---|
 | Cancel paid booking | Cancel an eligible upcoming booking that has been paid through Stripe | Cancellation succeeds and the booking is removed from Upcoming Bookings | Worked as expected | Pass |
-| Booking status after cancellation | Check the cancelled booking in Django Admin | Booking status changes to `cancelled` | Booking status confirmed as `cancelled` | Pass |
+| Cancellation record | Check Cancellation Records in Django Admin after cancelling a paid booking | The original booking is deleted and a CancellationRecord is created | CancellationRecord was created with the correct booking and refund details | Pass |
 | Stripe refund | Find the original payment in Stripe Dashboard after cancellation | A refund is recorded for the cancelled booking | Refund confirmed in Stripe Dashboard | Pass |
 | Refund amount | Inspect the refund details in Stripe Dashboard | The refunded amount matches the application's refund rules | Refunded amount matched the booking amount in Django Admin | Pass |
 | Cancellation history | Open My Account after cancelling the paid booking | The cancelled booking appears under Cancellations | Worked as expected | Pass |
 | Refund completed successfully | Initiate a refund and verify its final status | Refund is initiated and subsequently marked as successful | Refund completed successfully and the status was updated in My Account | Pass |
 | Refund failure handling | Initiate a refund that cannot be completed | Refund failure is handled and the booking displays the appropriate refund status | Refund failure was handled and the status was displayed in My Account | Pass |
+| Refund requires attention | Cancel a legacy paid booking without a stored Stripe PaymentIntent ID | The application records the cancellation and displays a warning instead of confirming the refund | "Refund Requires Attention" was displayed as expected during earlier manual testing | Pass |
 
 
 **Test Evidence:**
@@ -462,17 +463,23 @@ The following tests verify that cancelling a paid booking correctly updates the 
 |:---:|:---:|:---:|
 | <a href="documentation/testing/refund-account-cancelled.png"><img src="documentation/testing/refund-account-cancelled.png" alt="Cancelled paid booking displayed in My Account under Cancellations" width="290"></a> | <a href="documentation/testing/refund-admin-cancelled.png"><img src="documentation/testing/refund-admin-cancelled.png" alt="Django Admin showing the booking status as cancelled" width="290"></a> | <a href="documentation/testing/refund-admin-amount.png"><img src="documentation/testing/refund-admin-amount.png" alt="Original booking amount recorded in Django Admin" width="290"></a> |
 
+The Stripe screenshots below confirm that the refund matches the cancelled treatment and amount shown in the cancellation records above, and that the refund was successfully processed.
+
 | Refund Created and Updated | Refund Succeeded |
 |:---:|:---:|
 | <a href="documentation/testing/stripe-refund-created.png"><img src="documentation/testing/stripe-refund-created.png" alt="Stripe Dashboard showing refund.created and refund.updated events with the refunded amount" width="550"></a> | <a href="documentation/testing/stripe-refund-succeeded.png"><img src="documentation/testing/stripe-refund-succeeded.png" alt="Stripe refund log confirming that the refund status is succeeded" width="400"></a> |
 
 
+
+The screenshots below show the refund processing message displayed after cancellation and how refund statuses are updated in My Account.
+
+The second screenshot shows two cancelled bookings with statuses **Processing** and **Succeeded**. In the third screenshot, these have changed to **Succeeded** and **Failed** after further processing by Stripe, demonstrating how Repose provides clear feedback throughout the refund process.
+
 **Refund Status Evidence:**
 
-| Refund Processed | Refund Succeeded | Refund Failed |
+| Refund Processing Message | Refund Processing / Success | Refund Success / Failed |
 |:---:|:---:|:---:|
-| <a href="documentation/testing/refund-account-process.png"><img src="documentation/testing/refund-account-process.png" alt="My Account displaying the initial refund status" width="290"></a> | <a href="documentation/testing/refund-account-success.png"><img src="documentation/testing/refund-account-success.png" alt="The same booking displaying the updated successful refund status in My Account" width="290"></a> | <a href="documentation/testing/refund-account-failed.png"><img src="documentation/testing/refund-account-failed.png" alt="My Account displaying a failed refund status" width="290"></a> |
-
+| <a href="documentation/testing/refund-process-message.png"><img src="documentation/testing/refund-process-message.png" alt="Booking cancelled page showing a Refund Processing message" width="250"></a> | <a href="documentation/testing/refund-account-process.png"><img src="documentation/testing/refund-account-process.png" alt="My Account displaying one refund being processed and another successfully completed" width="250"></a> | <a href="documentation/testing/refund-account-failed.png"><img src="documentation/testing/refund-account-failed.png" alt="My Account displaying updated refund statuses, including a failed refund" width="250"></a> |
 
 ---
 
@@ -571,9 +578,15 @@ Django templates were validated using their rendered HTML rather than raw templa
 | Registration | Pass | [W3C Validator](https://validator.w3.org/nu/?doc=https%3A%2F%2Frepose-cff44b1bb103.herokuapp.com%2Fregister%2F) |
 | Login | Pass | [W3C Validator](https://validator.w3.org/nu/?doc=https%3A%2F%2Frepose-cff44b1bb103.herokuapp.com%2Flogin%2F) |
 | My Account | Pass | [W3C Validator](https://validator.w3.org/nu/?doc=https%3A%2F%2Frepose-cff44b1bb103.herokuapp.com%2Faccount%2F) |
+| Payment Confirmation | Pass (URL check) | [W3C Validator](https://validator.w3.org/nu/?doc=https%3A%2F%2Frepose-cff44b1bb103.herokuapp.com%2Fbook%2Fsuccess%2F%3Fsession_id%3Dcs_test_a0eO8VnTXaUwpSpud54fJsYfQNfjiPa1r5B0yblg4zDKNvKgLEmihI8RUB) |
+| Booking Rescheduling | Pass (URL check) | [W3C Validator](https://validator.w3.org/nu/?doc=https%3A%2F%2Frepose-cff44b1bb103.herokuapp.com%2Fbooking%2F72%2Freschedule%2F) |
+| Booking Cancellation | Pass (URL check) | [W3C Validator](https://validator.w3.org/nu/?doc=https%3A%2F%2Frepose-cff44b1bb103.herokuapp.com%2Fbooking%2F72%2Fcancel%2F) |
+| Cancellation Success | Pass (URL check) | [W3C Validator](https://validator.w3.org/nu/?doc=https%3A%2F%2Frepose-cff44b1bb103.herokuapp.com%2Fbooking%2Fcancellation%2Fsuccess%2F) |
 | Custom 404 | Pass | Validated using rendered HTML via text input, as the page correctly returns HTTP 404. |
 
+
 **Note:** The custom 404 page could not be validated directly by URL because the server correctly returned an HTTP 404 status. Instead, its rendered HTML was submitted manually using the validator's text input option.
+
 
 ### CSS Validation
 
@@ -595,6 +608,10 @@ All tested pages passed CSS validation successfully.
 | Booking Review | Pass | [View result](https://jigsaw.w3.org/css-validator/validator?uri=https%3A%2F%2Frepose-cff44b1bb103.herokuapp.com%2Fbook%2Freview%2F&profile=css3svg&usermedium=all&warning=1&vextwarning=&lang=sv) |
 | Login | Pass | [View result](https://jigsaw.w3.org/css-validator/validator?uri=https%3A%2F%2Frepose-cff44b1bb103.herokuapp.com%2Flogin%2F&profile=css3svg&usermedium=all&warning=1&vextwarning=&lang=sv) |
 | Register | Pass | [View result](https://jigsaw.w3.org/css-validator/validator?uri=https%3A%2F%2Frepose-cff44b1bb103.herokuapp.com%2Fregister%2F&profile=css3svg&usermedium=all&warning=1&vextwarning=&lang=sv) |
+| Booking Rescheduling | Pass (URL check) | [View result](https://jigsaw.w3.org/css-validator/validator?uri=https%3A%2F%2Frepose-cff44b1bb103.herokuapp.com%2Fbooking%2F73%2Freschedule%2F&profile=css3svg&usermedium=all&warning=1&vextwarning=&lang=sv) |
+| Booking Cancellation | Pass (URL check) | [View result](https://jigsaw.w3.org/css-validator/validator?uri=https%3A%2F%2Frepose-cff44b1bb103.herokuapp.com%2Fbooking%2F73%2Fcancel%2F&profile=css3svg&usermedium=all&warning=1&vextwarning=&lang=sv) |
+| Cancellation Success | Pass (URL check) | [View result](https://jigsaw.w3.org/css-validator/validator?uri=https%3A%2F%2Frepose-cff44b1bb103.herokuapp.com%2Fbooking%2Fcancellation%2Fsuccess%2F&profile=css3svg&usermedium=all&warning=1&vextwarning=&lang=sv) |
+
 
 ### JavaScript Validation
 
