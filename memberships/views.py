@@ -5,6 +5,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.utils import timezone
 
 from .models import MembershipCheckoutSession
 
@@ -31,6 +32,17 @@ def membership(request):
 @login_required
 def become_member(request):
     if request.method != "POST":
+        return redirect("membership")
+
+    current_membership = getattr(request.user, "membership", None)
+    today = timezone.localdate()
+
+    if (
+        current_membership
+        and current_membership.is_active
+        and current_membership.start_date <= today
+        and current_membership.end_date >= today
+    ):
         return redirect("membership")
 
     try:

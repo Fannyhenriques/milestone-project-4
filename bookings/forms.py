@@ -3,7 +3,7 @@ from django.utils import timezone
 
 from .models import Booking
 
-from services.models import Package
+from services.models import Package, Treatment
 
 
 class BookingForm(forms.ModelForm):
@@ -17,6 +17,13 @@ class BookingForm(forms.ModelForm):
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+
+        self.fields["treatment"].queryset = Treatment.objects.filter(
+            is_active=True
+        )
+        self.fields["package"].queryset = Package.objects.filter(
+            is_active=True
+        )
 
         self.user = user
 
