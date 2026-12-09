@@ -302,7 +302,9 @@ The following tests verify booking creation, retrieval, rescheduling and cancell
 
 #### Delete – Booking Cancellation
 
-Booking cancellation is implemented as a soft delete. Instead of permanently removing the booking from the database, its status is updated to `cancelled`. Relevant cancellation and payment information is retained for refund processing and historical records.
+When a user cancels an eligible booking, the original Booking record is deleted and a separate CancellationRecord is created to preserve the relevant booking details, cancellation history and refund information.
+
+The cancelled booking is removed from Upcoming Bookings, while its cancellation and refund status remain available under Cancellations in My Account.
 
 
 | Test | Action | Expected Result | Actual Result | Status |
