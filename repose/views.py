@@ -2,6 +2,7 @@ from django.contrib.auth import login as auth_login
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.utils import timezone
+from django.db.models import Q
 
 from bookings.models import Booking, CancellationRecord
 
@@ -49,18 +50,26 @@ def register(request):
 @login_required
 def account(request):
     membership = getattr(request.user, "membership", None)
-    today = timezone.localdate()
 
-    upcoming_bookings = Booking.objects.filter(
+    today = timezone.localdate()
+    current_time = timezone.localtime().time()
+
+    bookings = Booking.objects.filter(
         user=request.user,
         payment_status="paid",
-        booking_date__gte=today,
+    )
+
+    started_bookings = (
+        Q(booking_date__lt=today)
+        | Q(booking_date=today, booking_time__lte=current_time)
+    )
+
+    upcoming_bookings = bookings.exclude(
+        started_bookings
     ).order_by("booking_date", "booking_time")
 
-    previous_bookings = Booking.objects.filter(
-        user=request.user,
-        payment_status="paid",
-        booking_date__lt=today,
+    previous_bookings = bookings.filter(
+        started_bookings
     ).order_by("-booking_date", "-booking_time")
 
     cancellations = CancellationRecord.objects.filter(
