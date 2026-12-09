@@ -51,7 +51,7 @@ The project was designed around a calm, minimal user experience that reflects th
 
 The purpose of Repose Spa & Wellness is to provide a clear and accessible platform where customers can explore spa services, make bookings and purchase annual memberships online.
 
-The application combines booking functionality, secure payments and personal account features while allowing the business to manage treatments, packages, bookings and memberships through Django Admin.
+The application combines booking management, secure payments and personal account features, allowing registered users to view, reschedule and cancel their bookings while keeping track of their booking history, cancellations and refund statuses. The platform also allows the business to manage treatments, packages, bookings and memberships through Django Admin.
 
 ### User Needs
 
@@ -59,7 +59,7 @@ Users should be able to:
 
 - Quickly understand what Repose Spa & Wellness offers.
 - Explore the Home, About, Treatments, Packages and Membership pages without creating an account.
-- Compare treatments and packages using clear descriptions, prices and durations.
+- Compare treatments and packages using clear descriptions and prices, with duration information provided for treatments.
 - Understand membership benefits and pricing before purchasing.
 - Book spa access, treatments or packages through a simple, structured booking flow.
 - Select valid booking dates, times and guest quantities.
@@ -67,6 +67,9 @@ Users should be able to:
 - Complete payments securely through Stripe Checkout.
 - Register and log in to access personalised account features.
 - View upcoming and previous confirmed bookings through My Account.
+- Reschedule eligible upcoming bookings by selecting a new date and time.
+- Cancel eligible upcoming bookings through a confirmation process.
+- View cancelled bookings and track refund statuses through My Account.
 - Purchase an annual membership and view its status and validity dates.
 - Receive eligible membership discounts on standalone treatments.
 - Log out securely.
@@ -82,7 +85,7 @@ The site owner should be able to:
 - Perform CRUD operations on treatments, packages and other relevant records through Django Admin.
 - Update service information through the database rather than editing page templates.
 - Keep booking and payment records organised.
-- Reliably distinguish between pending, completed and cancelled payment attempts.
+- Reliably distinguish between pending and completed payments, and track booking cancellations and refund statuses.
 - Apply membership-specific benefits and booking rules consistently.
 
 
