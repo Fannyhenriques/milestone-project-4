@@ -1067,23 +1067,26 @@ The model allows the application to verify successful membership payments agains
 
 ---
 
+# Technologies Used
+
 ### Languages
 
 - **HTML5** - page structure and semantic content.
 - **CSS3** - custom styling, responsive design, animations and layout.
-- **JavaScript** - hamburger navigation, dynamic booking fields and date picker interaction.
+- **JavaScript** - hamburger navigation, dynamic booking fields, date picker interaction and booking cancellation confirmation dialogs.
 - **Python** - server-side application logic and validation.
 
 ### Frameworks and Libraries
 
 | Technology | Purpose |
 | --- | --- |
-| Django 4.2 | Full-stack web framework |
-| Stripe | Hosted Checkout and payment webhooks |
+| Django 4.2.30 | Full-stack web framework |
+| Stripe | Hosted Checkout, payment verification, refunds and webhook processing |
 | Gunicorn | Production web server |
 | WhiteNoise | Static-file serving in production |
 | dj-database-url | Production database configuration |
 | psycopg2-binary | PostgreSQL database adapter |
+| python-dotenv | Loads environment variables from a local `.env` file during development |
 
 ### Database
 
@@ -1164,18 +1167,20 @@ The following issues were identified and resolved during development.
 
 ### Current Limitations
 
-The following are intentional limitations rather than unresolved bugs:
+The following limitations remain in the current implementation and may be addressed in future development:
 
 - Stripe remains in test mode and does not process real money.
-- Users cannot currently cancel or reschedule bookings through My Account.
 - Booking availability does not yet track real spa capacity for individual time slots.
 - Membership payment plans must be arranged directly with the spa rather than through the website.
 - Yoga class booking is handled outside the current web application.
 - The multi-step booking flow does not currently include a Back button between every stage.
+- **Expired Checkout Sessions** - Stripe sends `checkout.session.expired` webhook events, but the application does not currently update the associated Booking record automatically. Unpaid bookings therefore remain in the database with a `pending` payment status.
+- **Automatic membership expiration** - membership benefits are checked against the membership validity dates during booking, but the `is_active` field is not automatically updated when the membership expires. Expired memberships may therefore still appear active on account and membership pages.
+
 
 ---
 
-## Deployment
+# Deployment
 
 Repose Spa & Wellness is deployed on Heroku and uses PostgreSQL in production.
 
@@ -1258,6 +1263,9 @@ The endpoint listens for:
 ```text
 checkout.session.completed
 checkout.session.expired
+refund.created
+refund.updated
+refund.failed
 ```
 
 The deployed webhook signing secret is stored securely as a Heroku environment variable.
@@ -1385,12 +1393,18 @@ To create an independent copy of the repository:
 
 ---
 
-## Credits
+# Credits
 
 ### Code and Documentation
 
 - [Django 4.2 Documentation](https://docs.djangoproject.com/en/4.2/) - Reference for models, forms, views, authentication, sessions, validation, admin and timezone handling.
 - [Stripe Documentation](https://docs.stripe.com/) - Reference for Checkout Sessions, test payments, metadata, webhooks and payment events.
+- [Django ModelForm Documentation](https://docs.djangoproject.com/en/4.2/topics/forms/modelforms/) - Reference for updating existing model instances through forms, used in booking rescheduling.
+- [Django Database Transactions](https://docs.djangoproject.com/en/4.2/topics/db/transactions/) - Reference for atomic database operations during booking cancellation and payment processing.
+- [Django QuerySet API](https://docs.djangoproject.com/en/4.2/ref/models/querysets/) - Reference for database queries, filtering and `select_for_update()` row locking.
+- [Stripe Refund API](https://docs.stripe.com/api/refunds/create) - Reference for creating refunds using the original PaymentIntent.
+- [Stripe Idempotent Requests](https://docs.stripe.com/api/idempotent_requests) - Reference for preventing duplicate refund requests.
+- [Stripe Webhook Documentation](https://docs.stripe.com/webhooks) - Reference for webhook signature verification, payment events and refund status updates.
 - [Heroku Dev Center](https://devcenter.heroku.com/) - Reference for deployment, Config Vars, Python runtime configuration and Heroku Postgres.
 - [WhiteNoise Documentation](https://whitenoise.readthedocs.io/) - Reference for production static file handling.
 - [Gunicorn Documentation](https://gunicorn.org/) - Reference for production web server configuration.
@@ -1414,7 +1428,7 @@ ChatGPT was used to help refine and structure some written content throughout th
 
 ### Design & Planning
 
-- [Lucidchart](https://www.lucidchart.com/) - used to create the Entity Relationship Diagram.
+- [Graphviz](https://graphviz.org/) - used to create the updated Entity Relationship Diagram.
 - [Am I Responsive?](https://ui.dev/amiresponsive) - used to create the responsive website preview displayed at the top of the README.
 - [Coolors](https://coolors.co/) - used to display colour palette.
 - [FreeWWW](https://www.freewww.com/) - used for wireframes.
@@ -1428,3 +1442,4 @@ ChatGPT was used to help refine and structure some written content throughout th
 
 Images were resized or cropped where required to fit hero images, cards and responsive layouts.
 
+---
