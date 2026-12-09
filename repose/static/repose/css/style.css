@@ -308,7 +308,6 @@ li {
   text-align: center;
   text-decoration: none;
   text-transform: uppercase;
-  min-width: 7rem;
   max-width: 20rem;
   display: inline-block;
   margin-top: var(--space-xs);
@@ -712,10 +711,6 @@ a.service-card-link:focus-visible {
 
 .account-section h2 {
   margin-bottom: var(--space-md);
-}
-
-.account-section .button {
-  margin-top: var(--space-sm);
 }
 
 .review-section {
